@@ -1546,6 +1546,38 @@ body.a11y-high-contrast .fixrep-btn,body.a11y-high-contrast .fixrep-btn *{color:
   html[lang="ru"] .fixrep-col+.fixrep-col{padding:0 0 0 22px}
 }
 
+/* central solar systems (Nov 2026): one link card under the repair cards, to maarechet-solarit.html;
+   the hot/cold stripe on top (both pipes of the system), navy icon tile, amber arrow (forward: left in Hebrew, right in Russian) */
+.rep-solar{position:relative;overflow:hidden;display:flex;align-items:center;gap:14px;max-width:860px;margin:22px auto 0;padding:20px 16px 16px;border-radius:20px;background:#fff;color:var(--q-navy);text-decoration:none;text-align:start;box-shadow:0 0 0 1.5px var(--q-hair),0 14px 30px -22px rgba(10,31,61,.45);transition:transform .15s,box-shadow .15s}
+.rep-solar::before{content:'';position:absolute;top:0;left:0;right:0;height:5px;background:linear-gradient(90deg,var(--d-stripe))}
+.rep-solar:hover{transform:translateY(-2px);box-shadow:0 0 0 1.5px var(--q-hair),0 18px 34px -20px rgba(10,31,61,.5)}
+.rep-solar:focus-visible{outline:3px solid var(--orange);outline-offset:3px}
+.rep-solar-ic{display:flex;align-items:center;justify-content:center;flex-shrink:0;width:52px;height:52px;border-radius:14px;background:var(--q-navy);color:var(--q-amber)}
+.rep-solar-ic svg{width:28px;height:28px}
+.rep-solar-tx{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.rep-solar-t{font-family:var(--font-display);font-size:19px;line-height:1.25;color:var(--q-navy);overflow-wrap:anywhere}
+.rep-solar-d{font-size:14.5px;font-weight:600;line-height:1.45;color:var(--q-muted);overflow-wrap:anywhere}
+.rep-solar-go{display:flex;align-items:center;justify-content:center;flex-shrink:0;width:38px;height:38px;border-radius:50%;background:var(--q-amber);color:var(--q-navy)}
+.rep-solar-go svg{width:20px;height:20px}
+html[lang="ru"] .rep-solar-go svg{transform:scaleX(-1)}
+body.a11y-high-contrast .rep-solar{box-shadow:0 0 0 2px #fff !important}
+body.a11y-high-contrast .rep-solar::before{display:none}
+body.a11y-text-large .rep-solar-t{font-size:calc(19px*1.18) !important}
+body.a11y-text-xlarge .rep-solar-t{font-size:calc(19px*1.4) !important}
+body.a11y-text-large .rep-solar-d{font-size:calc(14.5px*1.18) !important}
+body.a11y-text-xlarge .rep-solar-d{font-size:calc(14.5px*1.4) !important}
+@media(max-width:420px){
+  .rep-solar{gap:11px;padding:20px 14px 15px}
+  .rep-solar-ic{width:44px;height:44px;border-radius:12px}
+  .rep-solar-ic svg{width:24px;height:24px}
+  .rep-solar-go{width:32px;height:32px}
+  .rep-solar-go svg{width:18px;height:18px}
+}
+@media(min-width:640px){
+  .rep-solar{padding:22px 22px 18px;gap:18px}
+  .rep-solar-t{font-size:21px}
+}
+
 /* ---------- 17. motion (Oct 2026) ----------
    One motion language for the whole page:
    • entrances: rise 22px + fade, 650–750ms, ease-out; groups cascade 60–90ms apart; each plays once
@@ -2825,6 +2857,12 @@ document.addEventListener('DOMContentLoaded', function () {
     </a>
   </div>
 
+  <a class="rep-solar" href="maarechet-solarit.html">
+    <span class="rep-solar-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 19.5 6.6 10.5h10.8l3.4 9z"/><path d="M9.2 10.5 8.3 19.5M14.8 10.5l.9 9M4.9 15h14.2"/><path d="M12 3.2v1.6M7.6 5.2l1.1 1.1M16.4 5.2l-1.1 1.1"/></svg></span>
+    <span class="rep-solar-tx"><span class="rep-solar-t">מערכת סולארית מרכזית בבניין?</span><span class="rep-solar-d">משאבות, בקרים וחיישנים, מיכלי התפשטות ונזילות בגג — איך המערכת עובדת ומה מתקנים בה.</span></span>
+    <span class="rep-solar-go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></span>
+  </a>
+
   <div class="fixrep" id="fixrep">
     <h3>לתקן או להחליף?</h3>
     <div class="fixrep-grid">
@@ -3217,6 +3255,7 @@ document.addEventListener('DOMContentLoaded', function () {
   tag('.how-cta', 'm');
   tag('.rep-legend', 'm');
   tag('#fixrep', 'm');
+  tag('.rep-solar', 'm');
   tag('.gallery-more-wrap, .gallery-cta', 'm');
   tag('.about-image-wrap, .about-text', 'm');
   kids('.about-values', 'm-kids');
@@ -3271,7 +3310,8 @@ document.addEventListener('DOMContentLoaded', function () {
     <a href="guf-himum.html">החלפת גוף חימום</a> ·
     <a href="chromagen.html">מתקין מורשה כרומגן</a> ·
     <a href="azorey-sherut.html">אזורי שירות</a> ·
-    <a href="sanan-avnit.html">סנן אבנית לדוד שמש</a>
+    <a href="sanan-avnit.html">סנן אבנית לדוד שמש</a> ·
+    <a href="maarechet-solarit.html">תיקון מערכות סולאריות</a>
   </div>
   <div class="ft-legal">
     <span class="ft-ident">א.ר דודי שמש · איליה ריים · מספר עוסק 321576191 · השיקמה 3, פתח תקווה (אין קבלת קהל)</span><br/>
@@ -4854,6 +4894,9 @@ const TRANSLATIONS = {
   'מחשבון מחירים לדודי שמש': 'Калькулятор цен на солнечные бойлеры',
   'תיקון דוד שמש': 'Ремонт солнечного бойлера',
   'סנן אבנית לדוד שמש': 'Фильтр от накипи для бойлера',
+  'תיקון מערכות סולאריות': 'Ремонт солнечных систем',
+  'מערכת סולארית מרכזית בבניין?': 'Центральная солнечная система в доме?',
+  'משאבות, בקרים וחיישנים, מיכלי התפשטות ונזילות בגג — איך המערכת עובדת ומה מתקנים בה.': 'Насосы, контроллеры и датчики, расширительные баки и протечки на крыше — как устроена система и что в ней ремонтируют.',
   // ACCESSIBILITY
   'הצהרת נגישות': 'Декларация доступности',
   'הצהרת נגישות מלאה': 'Полная декларация доступности',

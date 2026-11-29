@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""python3 tools/ru-check.py [page …]   (default: index.html, the six subpages and 404.html)
+"""python3 tools/ru-check.py [page …]   (default: index.html, the seven subpages and 404.html)
 Russian coverage of the shared legal components: in Russian mode no Hebrew text (nor Hebrew aria-label / title / alt) is
 left in the privacy policy (#privacy-modal), the accessibility statement (#a11y-modal), the cookie banner and the footer;
 switching back gives exactly the Hebrew of before, and a second switch to Russian gives the same Russian. Also lists the
@@ -18,7 +18,8 @@ import sys
 
 T = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(T)
-PAGES = ['index.html', 'tikun-dahuf.html', 'mehshvon-mehirim.html', 'azorey-sherut.html', 'chromagen.html', 'guf-himum.html', 'sanan-avnit.html', '404.html']
+PAGES = ['index.html', 'tikun-dahuf.html', 'mehshvon-mehirim.html', 'azorey-sherut.html', 'chromagen.html', 'guf-himum.html', 'sanan-avnit.html',
+         'maarechet-solarit.html', '404.html']
 args = sys.argv[1:]
 opts = [a for a in args if a.startswith('-')]
 if opts:

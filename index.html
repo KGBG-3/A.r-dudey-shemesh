@@ -1104,6 +1104,15 @@ mark.hl{background:linear-gradient(#FDE68A,#FDE68A) 0 100%/100% 38% no-repeat;co
   html[lang="ru"] .nav-call{padding:9px 14px;font-size:14px}
   html[lang="ru"] nav.nav-scrolled .nav-mark{display:none}
 }
+/* "מערכות סולאריות" (a page, not a section): in the desktop bar from 1024px, in Russian from 1240px; below that the
+   seven links did not fit next to the name and the buttons once the bar is scrolled (measured 29.11.2026). The phone
+   menu always has it, and the page is also linked from the repair cards and the footer. */
+@media(min-width:860px) and (max-width:1023px){
+  .nav-links a.nav-solar{display:none}
+}
+@media(min-width:1024px) and (max-width:1239px){
+  html[lang="ru"] .nav-links a.nav-solar{display:none}
+}
 @media(min-width:860px){html[lang="ru"] .nav-logo{margin-inline-end:14px}}
 /* Russian on a phone: the name is long — call button shows the icon only (the sticky call button says it in words) */
 @media(max-width:430px){html[lang="ru"] .nav-logo .logo-text{font-size:17px;line-height:1.15}html[lang="ru"] .nav-call{font-size:0;gap:0;padding:11px 13px}}
@@ -2203,6 +2212,7 @@ document.addEventListener('DOMContentLoaded', function () {
     <a href="#calculator" onclick="event.preventDefault();navGoto('calculator')">מחשבון מחיר</a>
     <a href="#reviews" onclick="event.preventDefault();navGoto('reviews')">ביקורות</a>
     <a href="#repairs" onclick="event.preventDefault();navGoto('repairs')">תיקונים</a>
+    <a class="nav-solar" href="maarechet-solarit.html">מערכות סולאריות</a>
     <a href="#gallery" onclick="event.preventDefault();navGoto('gallery')">גלריה</a>
     <a href="#about" onclick="event.preventDefault();navGoto('about')">אודות</a>
     <a href="#contact" onclick="event.preventDefault();navGoto('contact')">צור קשר</a>
@@ -4895,6 +4905,7 @@ const TRANSLATIONS = {
   'תיקון דוד שמש': 'Ремонт солнечного бойлера',
   'סנן אבנית לדוד שמש': 'Фильтр от накипи для бойлера',
   'תיקון מערכות סולאריות': 'Ремонт солнечных систем',
+  'מערכות סולאריות': 'Солнечные системы',
   'מערכת סולארית מרכזית בבניין?': 'Центральная солнечная система в доме?',
   'משאבות, בקרים וחיישנים, מיכלי התפשטות ונזילות בגג — איך המערכת עובדת ומה מתקנים בה.': 'Насосы, контроллеры и датчики, расширительные баки и протечки на крыше — как устроена система и что в ней ремонтируют.',
   // ACCESSIBILITY

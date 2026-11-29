@@ -898,3 +898,13 @@ body.a11y-text-xlarge .pc-cards .q-select{font-size:calc(16px*1.4) !important}
   body::before{display:none}
   .sub-hero,.sub-final,.q-card-head,.q-select{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+
+/* "מערכות סולאריות" (a page, not a section): in the desktop bar from 1024px, in Russian from 1240px; below that the
+   seven links did not fit next to the name and the buttons once the bar is scrolled (measured 29.11.2026). The phone
+   menu always has it, and the page is also linked from the repair cards and the footer. */
+@media(min-width:860px) and (max-width:1023px){
+  .nav-links a.nav-solar{display:none}
+}
+@media(min-width:1024px) and (max-width:1239px){
+  html[lang="ru"] .nav-links a.nav-solar{display:none}
+}

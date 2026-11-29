@@ -24,6 +24,7 @@
     ui_nav_calc: { he: 'מחשבון מחיר', ru: 'Расчёт цены' },
     ui_nav_reviews: { he: 'ביקורות', ru: 'Отзывы' },
     ui_nav_repairs: { he: 'תיקונים', ru: 'Ремонт' },
+    ui_nav_solar: { he: 'מערכות סולאריות', ru: 'Солнечные системы' },
     ui_nav_gallery: { he: 'גלריה', ru: 'Галерея' },
     ui_nav_about: { he: 'אודות', ru: 'О нас' },
     ui_nav_contact: { he: 'צרו קשר', ru: 'Свяжитесь с нами' },

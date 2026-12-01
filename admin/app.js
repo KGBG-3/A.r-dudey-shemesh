@@ -378,6 +378,20 @@ function pointsCatchUp() {
   pointsAsked = true;
   callServer({ op: 'gcal', sub: 'points' }).catch(() => { /* the next opening asks again */ });
 }
+// A coming job that is not in Google Calendar two minutes after its last change: its own copy did not get through
+// (job #1038, 30.11.2026). Asked once each time the app opens; the server copies what is missing (gcalCatchUp in
+// the notify function, which also runs every hour), and the new state arrives like any other change.
+let copiesAsked = false;
+function copiesCatchUp() {
+  const g = S.settings.gcal || {};
+  if (copiesAsked || !g.enabled || !g.url) return;
+  const before = Date.now() - 2 * 60e3, today = todayKey();
+  const missing = [...S.jobs.values()].some(j => j.status === 'scheduled' && jobKey(j) >= today && j.gcal_state !== 'ok'
+    && Math.max(Date.parse(j.created_at) || 0, Date.parse(j.updated_at) || 0) < before);
+  if (!missing) return;
+  copiesAsked = true;
+  callServer({ op: 'gcal', sub: 'catchup' }).catch(() => { /* the hourly check copies it */ });
+}
 // does the script in Google look addresses up? One from before 15.11.2026 does not, and the sheet says how to update it
 async function gcalGeoCheck(spec) {
   const g = S.settings.gcal || {};
@@ -2524,7 +2538,7 @@ async function start() {
   }
   refresh();
   listen();
-  if (S.ready && !S.error) pointsCatchUp();
+  if (S.ready && !S.error) { pointsCatchUp(); copiesCatchUp(); }
   pushCheck().then(() => { if (S.view === 'set') refresh(); });
   openFromHash();
 }

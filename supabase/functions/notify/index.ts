@@ -4,7 +4,7 @@
 //   the database, after every saved change to a job      {op: 'job', id}
 //   the database, every hour (pg_cron)                    {op: 'hourly'}
 //   the admin screen                                      {op: 'key'}, {op: 'test', endpoint},
-//                                                         {op: 'gcal', sub: 'ping' | 'resync' | 'geo' | 'points'} (admins only)
+//                                                         {op: 'gcal', sub: 'ping' | 'resync' | 'catchup' | 'geo' | 'points'} (admins only)
 //
 // What it does:
 //   • a phone alert (Web Push) for every new request from the site, once per request
@@ -12,7 +12,8 @@
 //   • in the evening (Israel time), the list of tomorrow's jobs
 //   • keeps a copy of every scheduled job in the Google Calendar "עבודות דודים", through a small
 //     Google Apps Script that runs in Moshe's Google account (its address and password are kept in
-//     settings.gcal, which only the admins can read)
+//     settings.gcal, which only the admins can read); a copy that did not get through is made by the
+//     hourly check, or when an admin opens the app (gcalCatchUp)
 //   • asks the same script for the exact point of a job's address (Google's geocoder) and keeps it on the job,
 //     so that the Waze button drives to the point instead of searching for the text
 //
@@ -222,6 +223,7 @@ async function broadcast(payload: Record<string, string>, only?: string, skipUse
           'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', TTL: '86400', Urgency: 'high',
         },
         body: await encryptPayload(s.p256dh, s.auth, body),
+        signal: AbortSignal.timeout(15000), // a push service that does not answer must not hold up the calendar copy
       });
       const detail = r.ok ? '' : (await r.text()).slice(0, 200);
       return { s, status: r.status, detail };
@@ -335,6 +337,46 @@ async function gcalSync(id: string, g: any, force = false): Promise<string> {
     return result;
   } finally {
     await kvDel(lock);
+  }
+}
+
+// The copies that did not get through. A job's own run can be lost before it reaches the calendar: job #1038
+// (30.11.2026) was never copied, no error was kept, and the app kept saying "being copied". So the coming jobs are
+// compared with what the calendar should show, every hour and when an admin opens the app with a copy missing, and
+// only the ones that differ go to Google: a copy that was never made or that failed, a change that did not reach it
+// (the same hash as gcalStep's), and a copy of a job that was cancelled or lost its date. A job changed in the last two
+// minutes is left to its own run. One check at a time, up to 40 seconds; the rest waits for the next one.
+const copyHash = (j: Job) => sha(JSON.stringify(eventFor(j)));
+// deno-lint-ignore no-explicit-any
+async function gcalCatchUp(g: any): Promise<Record<string, unknown>> {
+  const t0 = Date.now();
+  if (!(await kvAdd('gcal-catchup', t0))) {
+    const held = await kvGet('gcal-catchup');
+    if (held && t0 - Number(held.v) < 120e3) return { ok: true, skipped: 'busy' };
+    await kvPut('gcal-catchup', t0); // a check that died
+  }
+  try {
+    const from = new Date(t0 - 24 * 3600e3).toISOString();
+    const rows: Job[] = [
+      ...await rest(`jobs?select=*&status=in.(scheduled,done)&starts_at=gte.${from}&order=starts_at&limit=200`),
+      ...await rest('jobs?select=*&status=in.(new,cancelled)&gcal_state=neq.&limit=50'),
+    ];
+    const due: Job[] = [];
+    for (const j of rows) {
+      if (Math.max(Date.parse(j.created_at) || 0, Date.parse(j.updated_at) || 0) > t0 - 2 * 60e3) continue;
+      const want = (j.status === 'scheduled' || j.status === 'done') && j.starts_at && j.ends_at;
+      if (want ? !(j.gcal_id && j.gcal_state === 'ok' && j.gcal_hash === await copyHash(j))
+        : (j.gcal_id || j.gcal_state === 'ok' || /^error/.test(j.gcal_state || ''))) due.push(j);
+    }
+    let fixed = 0;
+    for (const j of due) {
+      if (Date.now() - t0 > 40e3) return { ok: true, due: due.length, fixed, more: true };
+      if ((await gcalSync(j.id, g)) === 'synced') fixed++;
+    }
+    if (due.length) console.log('gcal catch-up', JSON.stringify({ due: due.map((j) => j.ref), fixed }));
+    return { ok: true, due: due.length, fixed };
+  } finally {
+    await kvDel('gcal-catchup');
   }
 }
 
@@ -470,7 +512,25 @@ async function onJob(id: string) {
   if (!j) return { ok: true, skipped: 'gone' };
   const st = await settings();
   const out: Record<string, unknown> = { ok: true };
+  // each step on its own: one that fails (a push service, the database, Google) does not stop the ones after it
+  const step = async (name: string, run: () => Promise<unknown>) => {
+    try { await run(); } catch (e) {
+      out[name] = { ok: false, error: String(e).slice(0, 200) };
+      console.error(name, id, String(e).slice(0, 300));
+    }
+  };
+  await step('push', () => jobAlert(j, st, out));
+  const g = st.gcal || {};
+  if (g.enabled && g.url && g.token) await step('gcal', async () => { out.gcal = await gcalSync(id, g); });
+  // the point of the address: after the calendar, which is what the admins wait for
+  if (g.url && g.token) await step('geo', async () => { out.geo = await geoStep(j, g); });
+  return out;
+}
 
+// the alert for a new job, once (out.push)
+// deno-lint-ignore no-explicit-any
+async function jobAlert(j: Job, st: any, out: Record<string, unknown>) {
+  const id = j.id;
   const fresh = !j.notified_at && Date.parse(j.created_at) > Date.now() - 30 * 60e3;
   // a job added in the system (Chromagen, a contractor, private): one alert to the phones of the other admin
   if (fresh && j.created_by) {
@@ -503,17 +563,28 @@ async function onJob(id: string) {
       }
     }
   }
-
-  const g = st.gcal || {};
-  if (g.enabled && g.url && g.token) out.gcal = await gcalSync(id, g);
-  // the point of the address: after the calendar, which is what the admins wait for
-  if (g.url && g.token) out.geo = await geoStep(j, g);
-  return out;
 }
 
 async function onHourly() {
   try { await dropOldPoints(); } catch (e) { console.error('points', String(e).slice(0, 200)); }
-  const pref = prefs(await settings());
+  const st = await settings();
+  let out: Record<string, unknown>;
+  try { out = await hourlyAlerts(prefs(st)); } catch (e) {
+    out = { ok: false, error: String(e).slice(0, 200) };
+    console.error('hourly', String(e).slice(0, 300));
+  }
+  // the calendar copies that did not get through (gcalCatchUp)
+  const g = st.gcal || {};
+  if (g.enabled && g.url && g.token) {
+    try { out.gcal = await gcalCatchUp(g); } catch (e) {
+      out.gcal = { ok: false, error: String(e).slice(0, 200) };
+      console.error('gcal catch-up', String(e).slice(0, 300));
+    }
+  }
+  return out;
+}
+// the alerts of the hour: requests held back during a burst, and in the evening the list for tomorrow
+async function hourlyAlerts(pref: ReturnType<typeof prefs>): Promise<Record<string, unknown>> {
   // requests that arrived during a burst and were not announced yet
   const gate = await kvGet('site-push');
   if (gate && gate.v && Number(gate.v.held) > 0 && Date.now() - (Number(gate.v.at) || 0) >= PUSH_GAP) {
@@ -581,6 +652,11 @@ async function onGcal(input: any, req: Request) {
     for (const r of rows) { if ((await gcalSync(r.id, g, true)) === 'synced') done++; }
     return { ok: true, done, of: rows.length };
   }
+  // the copies that did not get through, asked by the app when it opens with one missing (the hourly check, now)
+  if (input.sub === 'catchup') {
+    if (!g.enabled) return { ok: false, error: 'off' };
+    return await gcalCatchUp(g);
+  }
   // does the script look addresses up? (a script from before 15.11.2026 answers "op"). With an address and a town
   // it also says what Google answered for them and whether that is a point to drive to: for checking the rules above
   if (input.sub === 'geo') {
@@ -622,18 +698,33 @@ export async function handle(input: any, req: Request) {
   }
 }
 
+// The database's own calls ('job' after a saved change, 'hourly' from pg_cron) do not read the answer, and pg_net
+// gives up on a call after 8 seconds. So their work runs in the background (EdgeRuntime.waitUntil) after a quick
+// answer: a slow Google cannot cut a run in the middle, before it reached the calendar. What each run did goes to
+// the function's log.
+const BACKGROUND = new Set(['job', 'hourly']);
+// deno-lint-ignore no-explicit-any
+export async function serve(req: Request, rt: any = (globalThis as any).EdgeRuntime): Promise<Response> {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
+  // deno-lint-ignore no-explicit-any
+  let input: any = {};
+  try { input = await req.json(); } catch (_) { /* no body */ }
+  if (input && BACKGROUND.has(input.op) && rt && typeof rt.waitUntil === 'function') {
+    const tag = input.op + (input.op === 'job' ? ' ' + String(input.id || '').slice(0, 36) : '');
+    rt.waitUntil(handle(input, req).then(
+      (out) => console.log(tag, JSON.stringify(out).slice(0, 600)),
+      (e) => console.error(tag, String(e).slice(0, 600)),
+    ));
+    return Response.json({ ok: true, background: true }, { headers: CORS });
+  }
+  try {
+    return Response.json(await handle(input, req), { headers: CORS });
+  } catch (e) {
+    console.error(e);
+    return Response.json({ ok: false, error: 'server' }, { status: 500, headers: CORS });
+  }
+}
+
 // deno-lint-ignore no-explicit-any
 const D = (globalThis as any).Deno;
-if (D && typeof D.serve === 'function') {
-  D.serve(async (req: Request) => {
-    if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
-    let input = {};
-    try { input = await req.json(); } catch (_) { /* no body */ }
-    try {
-      return Response.json(await handle(input, req), { headers: CORS });
-    } catch (e) {
-      console.error(e);
-      return Response.json({ ok: false, error: 'server' }, { status: 500, headers: CORS });
-    }
-  });
-}
+if (D && typeof D.serve === 'function') D.serve((req: Request) => serve(req));

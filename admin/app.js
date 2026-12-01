@@ -178,8 +178,17 @@ function townOf(s) {
 // The exact point of the address, when the server found one (Google's geocoder, see "the exact point of the address"
 // in supabase/functions/notify): the button drives to the point itself, and Waze's own search has no say.
 const pointOf = j => j && typeof j.lat === 'number' && typeof j.lng === 'number' && isFinite(j.lat) && isFinite(j.lng) ? `${j.lat},${j.lng}` : '';
+// An address Waze can drive to: the exact point, or a street with its house number. A town alone, or a street
+// without its number, took the driver to the middle of the town or of the street (1.12.2026, Moshe: "sometimes we
+// forget to add the street with the number"), so then the navigation button says the address is missing (navBtn).
+const hasHouse = j => { const s = navAddress(j && j.address); return /\d/.test(s) && /[א-תa-z]/i.test(s); };
+const navReady = j => !!pointOf(j) || hasHouse(j);
 const wazeHref = j => pointOf(j) ? `https://waze.com/ul?ll=${encodeURIComponent(pointOf(j))}&navigate=yes`
   : `https://waze.com/ul?q=${encodeURIComponent(navQuery(j))}&navigate=yes`;
+// the navigation button: Waze when the address is complete, otherwise the same button opens what is missing
+const navBtn = (j, cls, size) => navReady(j)
+  ? `<a class="${cls}" href="${esc(wazeHref(j))}" target="_blank" rel="noopener">${ic('nav', size)}ניווט</a>`
+  : `<button type="button" class="${cls}" data-act="noaddr" data-id="${esc(j.id)}">${ic('nav', size)}ניווט</button>`;
 function areaOf(city) {
   const k = cityKey(city);
   if (!k) return '';
@@ -962,7 +971,8 @@ function simpleHTML() {
 function simpleCardHTML(j) {
   const id = esc(j.id), done = j.status === 'done', isNew = j.status === 'new';
   const btns = [];
-  if (String(j.address || '').trim()) btns.push(`<a class="btn navy big" href="${esc(wazeHref(j))}" target="_blank" rel="noopener">${ic('nav')}ניווט</a>`);
+  // a scheduled job with only its town gets the button too: pressed, it says that the address is missing
+  if (String(j.address || '').trim() || (j.status === 'scheduled' && fullAddress(j))) btns.push(navBtn(j, 'btn navy big'));
   if (j.phone) btns.push(`<a class="btn ghost big" href="${esc(telHref(j.phone))}">${ic('phone')}חיוג</a>`);
   if (isNew) btns.push(`<button type="button" class="btn primary big" data-act="schedule" data-id="${id}">${ic('cal')}קביעת מועד</button>`);
   else if (!done && jobKey(j) <= todayKey()) btns.push(`<button type="button" class="btn ok big" data-act="set-status" data-id="${id}" data-s="done">${ic('check')}בוצע</button>`);
@@ -1161,7 +1171,7 @@ ${refBox}<div class="box" style="margin-top:0"><b>${when}</b>${j.call_before && 
 ${L && L.list.length > 1 ? `<div class="small muted" style="margin-top:4px">באותו יום: ${L.list.filter(x => x.id !== j.id).map(x => `${esc(jobTime(x))} ${x.city ? `<span translate="no">${esc(x.city)}</span>` : esc(x.title)}`).join(' · ')}</div>` : ''}</div>
 <div class="row-btns" style="margin:12px 0">
 ${j.phone ? `<button type="button" class="btn wa" data-act="wa" data-id="${esc(j.id)}" data-tpl="${j.status === 'new' ? (j.source === 'site' ? 'request' : 'free') : j.status === 'done' ? 'review' : 'confirm'}">${waIc('sm')}וואטסאפ</button><a class="btn ghost" href="${esc(telHref(j.phone))}">${ic('phone', 'sm')}חיוג</a>` : ''}
-${fullAddress(j) ? `<a class="btn ghost" href="${esc(wazeHref(j))}" target="_blank" rel="noopener">${ic('nav', 'sm')}ניווט</a>` : ''}
+${fullAddress(j) ? navBtn(j, 'btn ghost', 'sm') : ''}
 </div>
 <dl class="kv">${dl.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
 ${j.notes ? `<div class="notes" translate="no" dir="auto">${esc(j.notes)}</div>` : ''}
@@ -1240,6 +1250,20 @@ function jobRow(d, id) {
   if (!id) Object.assign(row, { quote_link: d.quote_link || '', quote_code: d.quote_code || '', pref_days: d.pref_days || [], pref_window: d.pref_window || '' });
   return { row };
 }
+// ---------- the navigation button of a job without its street and house number (navReady) ----------
+SHEETS.noaddr = spec => {
+  const j = S.jobs.get(spec.id);
+  if (!j) return head('העבודה לא נמצאה') + '<p class="muted">ייתכן שנמחקה.</p>';
+  const street = String(j.address || '').trim() !== '';
+  return `${head('אין כתובת מעודכנת באפליקציה')}
+<p class="muted small" style="margin:-4px 0 10px">${esc(j.title || 'עבודה')}${j.starts_at ? ` · <span class="ltr num">${esc(jobTime(j))}–${esc(jobEnd(j))}</span>` : ''}</p>
+<div class="box"><div>${street ? 'רשום:' : 'רשום רק היישוב:'} <b translate="no">${esc(fullAddress(j))}</b></div>
+<div style="margin-top:4px">${street ? 'חסר מספר בית.' : 'חסרים רחוב ומספר בית.'}</div></div>
+<button type="button" class="btn primary block" style="margin-top:14px" data-act="noaddr-edit" data-id="${esc(j.id)}">${ic('edit', 'sm')}עריכת הכתובת</button>
+${j.phone ? `<a class="btn ghost block" style="margin-top:10px" href="${esc(telHref(j.phone))}">${ic('phone', 'sm')}חיוג ללקוח</a>` : ''}
+<a class="btn ghost sm block" style="margin-top:18px" href="${esc(wazeHref(j))}" target="_blank" rel="noopener">${ic('nav', 'sm')}${street ? 'לנווט לרחוב בכל זאת' : 'לנווט ליישוב בכל זאת'}</a>`;
+};
+
 SHEETS.form = spec => {
   const j = spec.id ? (S.jobs.get(spec.id) || {}) : (spec.draft || {});
   const d = spec.values || jobValues(j);
@@ -1939,6 +1963,15 @@ const ACT = {
   'open-job': el => openSheet({ type: 'job', id: el.dataset.id, live: true }),
   'new-job': () => { streetsRetry(); openSheet(S.simple ? { type: 'wiz', step: 'start' } : { type: 'start', draft: { date: S.view === 'cal' && S.day >= todayKey() ? S.day : '' } }); },
   'edit-job': el => { streetsRetry(); openSheet(S.simple ? { type: 'wiz', id: el.dataset.id, step: 'check' } : { type: 'form', id: el.dataset.id }); },
+  'noaddr': el => openSheet({ type: 'noaddr', id: el.dataset.id }),
+  // the message turns into the edit, at the address: the step "where" on the simple screen, the form on the full one
+  'noaddr-edit': el => {
+    streetsRetry();
+    const spec = S.stack[S.stack.length - 1], id = el.dataset.id;
+    Object.assign(spec, S.simple ? { type: 'wiz', id, step: 'where', ret: true }
+      : { type: 'form', id, after: () => setTimeout(() => { const f = $('#f-address', inner); if (f) { f.scrollIntoView({ block: 'center' }); f.focus({ preventScroll: true }); } }, 120) });
+    renderSheet(true);
+  },
   'simple-on': () => { setSimple(true, true); refresh(); window.scrollTo(0, 0); },
   'simple-off': () => { setSimple(false, true); S.view = 'cal'; S.day = todayKey(); refresh(); window.scrollTo(0, 0); },
   copy: async el => {

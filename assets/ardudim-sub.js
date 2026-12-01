@@ -24,6 +24,7 @@
     ui_nav_calc: { he: 'מחשבון מחיר', ru: 'Расчёт цены' },
     ui_nav_reviews: { he: 'ביקורות', ru: 'Отзывы' },
     ui_nav_repairs: { he: 'תיקונים', ru: 'Ремонт' },
+    ui_nav_solar: { he: 'מערכות סולאריות', ru: 'Солнечные системы' },
     ui_nav_gallery: { he: 'גלריה', ru: 'Галерея' },
     ui_nav_about: { he: 'אודות', ru: 'О нас' },
     ui_nav_contact: { he: 'צרו קשר', ru: 'Свяжитесь с нами' },
@@ -52,6 +53,7 @@
     ui_ft_chromagen: { he: 'מתקין מורשה כרומגן', ru: 'Монтажник Chromagen' },
     ui_ft_areas: { he: 'אזורי שירות', ru: 'Зоны обслуживания' },
     ui_ft_sanan: { he: 'סנן אבנית לדוד שמש', ru: 'Фильтр от накипи для бойлера' },
+    ui_ft_solar: { he: 'תיקון מערכות סולאריות', ru: 'Ремонт солнечных систем' },
     // the full privacy policy (ui_pv_*), the full accessibility statement (ui_st_*), the footer's identity line and cookie link:
     // made by script from index.html's dialogs in both languages; on the subpages the privacy phone is a plain tel: link and
     // the menu's feature list has the large cursor too. The Hebrew is also written in each page's HTML, word for word.

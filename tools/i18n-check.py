@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""python3 tools/i18n-check.py [page …]   (default: the six subpages and 404.html)
+"""python3 tools/i18n-check.py [page …]   (default: the seven subpages and 404.html)
 The data-i18n translation table of each subpage against its HTML: runs tools/i18n-sync.js in the page through
 tools/cdp.js (headless Chromium, the repo served locally; see cdp.js for what to install) and prints one line per page.
 A problem is: an element whose Hebrew in the HTML differs from the table's `he` (htmlVsDict), Hebrew text or a Hebrew
@@ -21,7 +21,8 @@ import sys
 
 T = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(T)
-PAGES = ['tikun-dahuf.html', 'mehshvon-mehirim.html', 'azorey-sherut.html', 'chromagen.html', 'guf-himum.html', 'sanan-avnit.html', '404.html']
+PAGES = ['tikun-dahuf.html', 'mehshvon-mehirim.html', 'azorey-sherut.html', 'chromagen.html', 'guf-himum.html', 'sanan-avnit.html',
+         'maarechet-solarit.html', '404.html']
 HE = re.compile('[֐-׿]')
 INTENDED = re.compile(r'^aria-label on <button#lang-btn[.>]')
 

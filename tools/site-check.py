@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """python3 tools/site-check.py [--base REF] [--quiet]
-Static checks of what must stay true on the eight public pages (index.html, the six subpages, 404.html): the rules of
+Static checks of what must stay true on the nine public pages (index.html, the seven subpages, 404.html): the rules of
 CLAUDE.md's "Privacy, consent and accessibility (Nov 2026)" section plus parsing, structured data and the sitemap.
 Values are read from the pages themselves where possible (the business number from index.html's footer line, the
 provider @id from index.html's LocalBusiness, the e-mail, coordinator and phone from index.html's statement).
@@ -31,7 +31,8 @@ from html.parser import HTMLParser
 
 T = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(T)
-SUBPAGES = ['tikun-dahuf.html', 'mehshvon-mehirim.html', 'azorey-sherut.html', 'chromagen.html', 'guf-himum.html', 'sanan-avnit.html']
+SUBPAGES = ['tikun-dahuf.html', 'mehshvon-mehirim.html', 'azorey-sherut.html', 'chromagen.html', 'guf-himum.html', 'sanan-avnit.html',
+            'maarechet-solarit.html']
 PUBLIC = ['index.html'] + SUBPAGES          # the pages of the sitemap
 ALL = PUBLIC + ['404.html']                 # every page that carries the footer, the banner and the legal texts
 SHARED_JS = 'assets/ardudim-sub.js'
@@ -317,7 +318,7 @@ try:
     dom = xml.dom.minidom.parse(os.path.join(ROOT, 'sitemap.xml'))
     locs = [n.firstChild.nodeValue.strip() for n in dom.getElementsByTagName('loc') if n.firstChild]
     ok('sitemap.xml is valid XML', '%d urls' % len(locs))
-    check(len(locs) == len(set(locs)) and set(locs) == want_locs, 'sitemap.xml lists exactly the seven public pages',
+    check(len(locs) == len(set(locs)) and set(locs) == want_locs, 'sitemap.xml lists exactly the %d public pages' % len(want_locs),
           'missing: %s; extra: %s; duplicates: %d' % (sorted(want_locs - set(locs)), sorted(set(locs) - want_locs), len(locs) - len(set(locs))))
     check(not any('404' in l for l in locs), 'sitemap.xml does not list 404.html')
 except Exception as e:
@@ -564,7 +565,7 @@ for name in SUBPAGES + ['404.html']:
     vs[name] = (sorted(set(re.findall(r'ardudim-sub\.css\?v=([\w.-]+)', html))), sorted(set(re.findall(r'ardudim-sub\.js\?v=([\w.-]+)', html))))
 allv = {v for c, j in vs.values() for v in c + j}
 check(all(len(c) == 1 and len(j) == 1 for c, j in vs.values()) and len(allv) == 1,
-      'the six subpages and 404.html load %s and %s with one ?v= value' % (SHARED_CSS, SHARED_JS),
+      'the %d subpages and 404.html load %s and %s with one ?v= value' % (len(SUBPAGES), SHARED_CSS, SHARED_JS),
       json.dumps({k: {'css': c, 'js': j} for k, (c, j) in vs.items()}), ', '.join(sorted(allv)))
 
 # ---------------------------------------------------------------- 9. structured data

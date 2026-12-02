@@ -2081,6 +2081,147 @@ body.a11y-text-xlarge .jb-wd{font-size:min(1.4em,7.2cqi) !important}
   body:not(.a11y-high-contrast):not(.q-mode) nav:not(.nav-scrolled) .lang-switcher{background:rgba(255,255,255,.75);border-color:rgba(10,31,61,.3);color:var(--q-navy)}
 }
 </style>
+<style id="ardudim-hero-desktop-css">
+/* ============================================================
+   DESKTOP HERO, LIGHT, AND THE SCROLL LINE (Dec 2026, Moshe: "the phone's design on the computer")
+   • From 860px the phone's sunny morning (#ardudim-hero-light-css): sky to cream, the suns in the corner of the top
+     bar's buttons, three sky rings on the other side, dark text, the orange quote button with navy text (white on
+     this orange is 2.8:1), a white WhatsApp button. The text stays in the middle of the screen.
+   • The photo of the two of them (.hero-photo) stands a little tilted inside the rings, from 1240px (Russian 1360px);
+     on a narrower screen there is no room beside the text and the hero has no photo. On a phone it is not loaded.
+   • No benefits bar and no features box (Moshe: it is said enough on the site). In their place, on the phone and on
+     the computer, "גללו למטה…" (.hero-scroll) leads to the calculator.
+   • High contrast keeps its own black-and-white hero; a quote link (body.q-mode) has no hero.
+   ============================================================ */
+@media(min-width:860px){
+  body:not(.a11y-high-contrast) .hero{background:linear-gradient(180deg,#CFE9F8 0,#E4F3FB 34%,#F4F3EC 68%,#FBF6EE 100%)}
+  /* --sun is the orange radius. In Hebrew up to 1199px the top bar's buttons sit on the sun (as on the phone), from
+     1200px it stays clear of them; in Russian the buttons are always at the edge, so they always sit on it. */
+  body:not(.a11y-high-contrast) .hero::before{--sun:calc(47vw - 220px);background-image:
+      radial-gradient(circle at 24px -40px,var(--q-amber) 0 calc(var(--sun) * .65),rgba(251,191,36,0) calc(var(--sun) * .65 + 1px)),
+      radial-gradient(circle at 24px -40px,var(--q-orange) 0 var(--sun),rgba(249,115,22,0) calc(var(--sun) + 1px)),
+      radial-gradient(circle at calc(100% + 90px) 64%,rgba(125,211,252,0) 0 230px,rgba(125,211,252,.5) 231px 234px,rgba(125,211,252,0) 235px 318px,rgba(125,211,252,.36) 319px 322px,rgba(125,211,252,0) 323px 406px,rgba(125,211,252,.24) 407px 410px,rgba(125,211,252,0) 411px) !important;
+    background-size:100% 100% !important;background-position:0 0 !important;background-repeat:no-repeat !important}
+  html[lang="ru"] body:not(.a11y-high-contrast) .hero::before{--sun:235px;background-image:
+      radial-gradient(circle at calc(100% - 24px) -40px,var(--q-amber) 0 calc(var(--sun) * .65),rgba(251,191,36,0) calc(var(--sun) * .65 + 1px)),
+      radial-gradient(circle at calc(100% - 24px) -40px,var(--q-orange) 0 var(--sun),rgba(249,115,22,0) calc(var(--sun) + 1px)),
+      radial-gradient(circle at -90px 64%,rgba(125,211,252,0) 0 230px,rgba(125,211,252,.5) 231px 234px,rgba(125,211,252,0) 235px 318px,rgba(125,211,252,.36) 319px 322px,rgba(125,211,252,0) 323px 406px,rgba(125,211,252,.24) 407px 410px,rgba(125,211,252,0) 411px) !important}
+  body:not(.a11y-high-contrast) .hero::after,body:not(.a11y-high-contrast) .hero-vignette{display:none}
+
+  /* the line on each side of the season label: the cold one on the side of the rings, the hot one on the side of the suns */
+  body:not(.a11y-high-contrast) .hero .hero-kicker-line{width:64px;height:4px;border-radius:2px;opacity:1;background:linear-gradient(90deg,var(--q-sky) 0 50%,var(--q-blue) 50%)}
+  body:not(.a11y-high-contrast) .hero .hero-kicker-line:last-child{background:linear-gradient(90deg,var(--q-orange) 0 50%,var(--q-amber) 50%)}
+  html[lang="ru"] body:not(.a11y-high-contrast) .hero .hero-kicker-line{background:linear-gradient(90deg,var(--q-blue) 0 50%,var(--q-sky) 50%)}
+  html[lang="ru"] body:not(.a11y-high-contrast) .hero .hero-kicker-line:last-child{background:linear-gradient(90deg,var(--q-amber) 0 50%,var(--q-orange) 50%)}
+  body:not(.a11y-high-contrast) .hero .hero-kicker-text{color:var(--q-navy);text-shadow:none}
+  body:not(.a11y-high-contrast) .hero-center-new .hero-season{background:#fff;border:1.5px solid #BFE3F7;color:var(--q-navy);text-shadow:none;box-shadow:0 10px 22px -14px rgba(10,31,61,.45)}
+  body:not(.a11y-high-contrast) .hero-center-new .hero-season:hover{background:#F2F9FE}
+  body:not(.a11y-high-contrast) .hero-center-new .hero-season.is-winter i{background:#DBEFFC;color:#1D4ED8}
+  body:not(.a11y-high-contrast) .hero-center-new .hero-season.is-winter b{color:#1D4ED8}
+  body:not(.a11y-high-contrast) .hero-center-new .hero-season.is-summer{border-color:#FED7AA}
+  body:not(.a11y-high-contrast) .hero-center-new .hero-season.is-summer b{color:#C2410C}
+
+  /* title and text: dark on the light sky */
+  body:not(.a11y-high-contrast) .hero .hero-title-white{color:var(--q-navy);text-shadow:none}
+  body:not(.a11y-high-contrast) .hero .hero-title-orange{color:#D9480F;text-shadow:none}
+  body:not(.a11y-high-contrast) .hero .hero-sticker-in{box-shadow:0 18px 34px -16px rgba(10,31,61,.45)}
+  body:not(.a11y-high-contrast) .hero .hero-subtitle{color:#24364F;text-shadow:none}
+
+  /* the buttons as on the phone */
+  body:not(.a11y-high-contrast) .hero .hero-btn-quote{background:var(--q-orange);color:var(--q-navy);box-shadow:0 14px 30px -12px rgba(234,88,12,.6)}
+  body:not(.a11y-high-contrast) .hero .hero-btn-quote:hover{background:#EA580C;box-shadow:0 18px 34px -12px rgba(234,88,12,.7)}
+  body:not(.a11y-high-contrast) .hero .hero-actions .hero-btn-whatsapp{background:#fff;color:var(--q-navy);box-shadow:inset 0 0 0 1.5px #CADBEA,0 12px 26px -16px rgba(10,31,61,.45)}
+  body:not(.a11y-high-contrast) .hero .hero-actions .hero-btn-whatsapp:hover{background:#F2F9FE;box-shadow:inset 0 0 0 1.5px #A9C6DD,0 16px 30px -16px rgba(10,31,61,.5)}
+  body:not(.a11y-high-contrast) .hero .hero-actions .hero-btn-whatsapp svg{color:#128C4B}
+
+  /* the rating line */
+  body:not(.a11y-high-contrast) .hero .hero-proof-g{box-shadow:0 0 0 1px var(--q-hair),0 10px 22px -14px rgba(10,31,61,.4)}
+  body:not(.a11y-high-contrast) .hero .hero-proof-text{color:#24364F;text-shadow:none}
+
+  /* the top bar before scrolling: dark on the light sky, "התקשר" solid navy */
+  body:not(.a11y-high-contrast):not(.q-mode) nav:not(.nav-scrolled) .logo-text{color:var(--q-navy);text-shadow:none}
+  body:not(.a11y-high-contrast):not(.q-mode) nav:not(.nav-scrolled) .nav-links a{color:var(--q-navy);text-shadow:none}
+  body:not(.a11y-high-contrast):not(.q-mode) nav:not(.nav-scrolled) .nav-links a:hover{color:var(--blue-bright)}
+  body:not(.a11y-high-contrast):not(.q-mode) nav:not(.nav-scrolled) .lang-switcher{background:rgba(255,255,255,.75);border-color:rgba(10,31,61,.3);color:var(--q-navy)}
+  body:not(.a11y-high-contrast):not(.q-mode) nav:not(.nav-scrolled) .nav-call{background:var(--q-navy) !important;border-color:var(--q-navy) !important;color:#fff !important}
+  body:not(.a11y-high-contrast):not(.q-mode) nav:not(.nav-scrolled) .nav-call:hover{background:#13305A !important;border-color:#13305A !important}
+
+  /* the layout without the benefits bar: the text in the middle, room at the bottom for the scroll line.
+     --hero-pt / --hero-pb are the padding, and the photo is centred on the text with them. */
+  body .hero{--hero-pt:clamp(96px,13.4vh,120px);--hero-pb:clamp(124px,17vh,150px);min-height:600px;padding-top:var(--hero-pt) !important;padding-bottom:var(--hero-pb) !important}
+  .hero-subtitle{text-wrap:pretty}
+}
+@media(min-width:1200px){
+  body:not(.a11y-high-contrast) .hero::before{--sun:clamp(154px,35vw - 266px,270px)}
+}
+/* a screen that is not tall (most laptops): a smaller title and less space, so the text and the scroll line both fit */
+@media(min-width:860px) and (max-height:840px){
+  .hero-kicker{margin-bottom:clamp(14px,2.8vh,30px)}
+  .hero-title-white{font-size:clamp(38px,min(5.4vw,8.6vh),96px)}
+  .hero-title-orange{font-size:clamp(44px,min(6.6vw,10.4vh),112px)}
+  html[lang="ru"] .hero-title-white{font-size:clamp(30px,min(4.2vw,6.8vh),72px)}
+  html[lang="ru"] .hero-title-orange{font-size:clamp(34px,min(4.9vw,7.9vh),84px)}
+  .hero-subtitle{margin:clamp(14px,2.8vh,26px) auto clamp(18px,3.6vh,34px)}
+  .hero-proof{margin-top:clamp(14px,2.8vh,30px)}
+  .hero-btn{min-height:clamp(56px,8.4vh,70px)}
+}
+/* a short laptop screen: the scroll line in one row (the arrow beside the text), so the text has more room */
+@media(min-width:860px) and (max-height:760px){
+  body .hero{--hero-pb:clamp(78px,12.6vh,96px);--hero-pt:clamp(88px,13.4vh,104px)}
+  .hero-kicker{margin-bottom:clamp(12px,2.2vh,20px)}
+  .hero-title-white{font-size:clamp(38px,min(5.4vw,8vh),96px)}
+  .hero-title-orange{font-size:clamp(44px,min(6.6vw,9.6vh),112px)}
+  .hero-subtitle{margin:clamp(12px,2.2vh,20px) auto clamp(14px,2.8vh,24px)}
+  .hero-proof{margin-top:clamp(12px,2.2vh,20px)}
+  html[lang="ru"] .hero-subtitle{font-size:clamp(15px,1.15vw,19px)}
+  .hero>.hero-scroll{flex-direction:row;gap:14px;text-align:start}
+  .hero>.hero-scroll .hs-arrow{order:-1}
+}
+
+/* the photo beside the text */
+.hero-photo{display:none}
+@media(min-width:1240px){
+  .hero>.hero-photo{display:block;position:absolute;z-index:4;top:calc((var(--hero-pt) + 100% - var(--hero-pb)) / 2 - 18px);left:calc(50% + 332px);width:clamp(200px,min(50vw - 402px,(100vh - 300px) * .64),340px);margin:0;animation:none !important;transform:translateY(-50%) rotate(3deg)}
+  .hero-photo>picture{display:block}
+  .hero-photo>picture>img{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;border-radius:24px;border:8px solid #fff;background:#E4F3FB;box-shadow:0 34px 60px -32px rgba(10,31,61,.6),0 0 0 1px rgba(10,31,61,.06)}
+  html.motion .hero-photo>picture{animation:m-rise .7s cubic-bezier(.2,.8,.2,1) .3s backwards}
+}
+@media(min-width:1240px) and (max-width:1359px){
+  html[lang="ru"] .hero>.hero-photo{display:none}
+}
+@media(min-width:1360px){
+  /* Russian: the photo on the other side, and a smaller title and buttons so the text keeps clear of it */
+  html[lang="ru"] .hero>.hero-photo{left:auto;right:calc(50% + 372px);width:clamp(200px,min(50vw - 442px,(100vh - 300px) * .64),340px);transform:translateY(-50%) rotate(-3deg)}
+  html[lang="ru"] .hero-title-white{font-size:clamp(29px,min(2.14vw + 15.4px,6.8vh),53px)}
+  html[lang="ru"] .hero-title-orange{font-size:clamp(34px,min(2.5vw + 18px,7.9vh),62px)}
+  html[lang="ru"] .hero-btn{font-size:clamp(16px,1.3vw,20px);padding:0 20px}
+  html[lang="ru"] .hero-subtitle{max-width:600px}
+}
+
+/* "גללו למטה להצעת מחיר ישירות מהאתר": a link to the calculator at the bottom of the hero, on the phone and the computer */
+.hero-scroll{display:flex;flex-direction:column;align-items:center;gap:10px;width:-moz-fit-content;width:fit-content;max-width:100%;text-align:center;text-decoration:none;color:inherit}
+.hero-scroll .hs-text{display:block}
+.hero-scroll b{display:block;font-size:17px;font-weight:800;line-height:1.35}
+.hero-scroll .hs-text>span{display:block;margin-top:2px;font-size:14.5px;font-weight:600;line-height:1.4}
+.hero-scroll .hs-arrow{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;border:2px solid transparent}
+.hero-scroll .hs-arrow svg{width:22px;height:22px}
+.hero-scroll:focus-visible{outline:3px solid var(--q-blue);outline-offset:6px;border-radius:14px}
+body:not(.a11y-high-contrast) .hero-scroll{color:var(--q-navy)}
+body:not(.a11y-high-contrast) .hero-scroll .hs-text>span{color:#41536B}
+body:not(.a11y-high-contrast) .hero-scroll .hs-arrow{background:var(--q-orange);border-color:var(--q-orange);color:var(--q-navy);box-shadow:0 10px 22px -12px rgba(234,88,12,.7)}
+body:not(.a11y-high-contrast) .hero-scroll:hover .hs-arrow{background:#EA580C;border-color:#EA580C}
+html.motion .hero-scroll .hs-arrow{animation:hs-bob 2.4s ease-in-out 1.4s infinite}
+@keyframes hs-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(6px)}}
+@media(max-width:859px){
+  .hero>.hero-scroll{margin:26px auto 0}
+}
+@media(min-width:860px){
+  .hero>.hero-scroll{position:absolute;z-index:6;left:0;right:0;bottom:clamp(16px,3.2vh,30px);margin:0 auto}
+  .hero-scroll b{font-size:19px}
+  .hero-scroll .hs-text>span{font-size:16px}
+  .hero-scroll .hs-arrow{width:46px;height:46px}
+}
+</style>
 <script id="ardudim-hero-light-js">
 /* the phone's browser bar matches the light hero (meta theme-color); a quote link opens on the navy quote, so it keeps the navy bar */
 document.addEventListener('DOMContentLoaded', function () {
@@ -2261,11 +2402,9 @@ document.addEventListener('DOMContentLoaded', function () {
       </div>
     </div>
   </div>
-  <div class="hero-benefits-new" style="display:none">
-    <div class="hero-benefit"><div class="hero-benefit-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8.5" r="5.5"/><path d="M8.6 12.9 7.2 21.5l4.8-2.7 4.8 2.7-1.4-8.6"/></svg></div><div class="hero-benefit-body"><div class="hero-benefit-title">מתקין מורשה כרומגן</div><div class="hero-benefit-text">בפתח תקווה, גוש דן והמרכז</div></div></div>
-    <div class="hero-benefit"><div class="hero-benefit-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></div><div class="hero-benefit-body"><div class="hero-benefit-title">אחריות מלאה</div><div class="hero-benefit-text">על העבודה והחומרים</div></div></div>
-    <div class="hero-benefit"><div class="hero-benefit-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg></div><div class="hero-benefit-body"><div class="hero-benefit-title">הצעת מחיר שקופה</div><div class="hero-benefit-text">מחירים הוגנים ללא הפתעות</div></div></div>
-  </div>
+  <figure class="hero-photo">
+    <picture><source media="(max-width:1239px)" srcset="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="><img src="images/hero-team.webp" alt="הצוות של א.ר דודי שמש על גג בפתח תקווה בשעת שקיעה" width="617" height="771"></picture>
+  </figure>
 
   <div class="hero-content">
   <div class="hero-sticker"><div class="hero-sticker-in"><img src="images/logo-2026.webp" alt="א.ר דודי שמש" width="552" height="468"></div></div>
@@ -2320,25 +2459,11 @@ document.addEventListener('DOMContentLoaded', function () {
       <div class="hdf-text">מחירים הוגנים</div>
     </div>
   </div>
-  <div class="hero-mobile-features">
-    <div class="hmf-item">
-      <div class="hmf-icon"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="5.5"/><path d="M8.6 12.9 7.2 21.5l4.8-2.7 4.8 2.7-1.4-8.6"/></svg></div>
-      <div class="hmf-text">מתקין מורשה<br/>כרומגן</div>
-    </div>
-    <div class="hmf-item">
-      <div class="hmf-icon"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><path d="M7 7h.01"/></svg></div>
-      <div class="hmf-text">מחירים<br/>הוגנים</div>
-    </div>
-    <div class="hmf-item">
-      <div class="hmf-icon"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7.5 3v5.6c0 4.6-3.1 8.2-7.5 9.9-4.4-1.7-7.5-5.3-7.5-9.9V6z"/><path d="M8.8 12.2l2.2 2.2 4.3-4.4"/></svg></div>
-      <div class="hmf-text hmf-2l">אחריות מלאה</div>
-    </div>
-    <div class="hmf-item">
-      <div class="hmf-icon"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.3 7 12 12l8.7-5M12 22V12"/></svg></div>
-      <div class="hmf-text">חלקים<br/>איכותיים</div>
-    </div>
   </div>
-  </div>
+  <a class="hero-scroll" href="#calculator" onclick="event.preventDefault();navGoto('calculator')">
+    <span class="hs-text"><b>גללו למטה להצעת מחיר ישירות מהאתר</b><span>בלי טלפון ובלי להשאיר פרטים</span></span>
+    <span class="hs-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>
+  </a>
 </section>
 <div class="hc-stripe hc-stripe-hero" aria-hidden="true"></div>
 
@@ -6036,6 +6161,9 @@ function navGoto(id){
     'מחירים הוגנים ללא הפתעות': 'Честные цены без сюрпризов',
     'בכל גוש דן והמרכז': 'По всему Гуш-Дану и центру',
     'על העבודה והחומרים': 'На работу и материалы',
+    // hero scroll line (Dec 2026)
+    'גללו למטה להצעת מחיר ישירות מהאתר': 'Листайте вниз: расчёт цены прямо на сайте',
+    'בלי טלפון ובלי להשאיר פרטים': 'Без звонков и без контактных данных',
     // section order (Sep 2026)
     'פחות מדקה': 'Меньше минуты',
     'בלי להשאיר פרטים': 'Контакты не нужны',

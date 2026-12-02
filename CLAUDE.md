@@ -107,12 +107,13 @@ Moshe and Iliya's jobs calendar replaced the Google Calendar "עבודות דו�
 - The repo is public: never commit customer data (names, phones, addresses), exports or test dumps.
 
 ## Calculator pricing
-- `const PRICES` holds prices INCLUDING VAT (18%), in whole ₪100. Every price on the site shows one number with "כולל מע״מ": never "+ מע״מ", never a before-VAT line, never ×1.18 in code.
-- Pricing method (21.10.2026, Moshe): Chromagen = Chromagen list price −28% + parts + worker ₪300 + profit, ×1.18, rounded to ₪100. Within each product family the profit equals that of its 150 L base: solar 150 = ₪3,100, heat exchanger 150 = ₪3,700, regular copper system 150 = ₪5,100 (Chromagen, incl. VAT). A bigger size is never cheaper.
-- Amisragaz stays at least ₪100 under Chromagen. Yardan stays at least ₪100 under Amisragaz. Since 22.10.2026 Yardan has an extra cut: solar 80/120/150 = 2,600/2,600/2,700, electric 120/150 = 2,600/2,700, heat exchanger 80/120/120slim/150/150slim = 3,200/3,200/3,300/3,300/3,500 (incl. VAT). A bigger size is never cheaper; equal is allowed.
-- תקן systems = regular + ₪600 (iron EXTRA 200: +₪700). The new galvanized stand is included in תקן, so a תקן system shows only the pipe extra.
+- `const PRICES` holds prices INCLUDING VAT (18%). Every price on the site shows one number with "כולל מע״מ": never "+ מע״מ", never a before-VAT line, never ×1.18 in code.
+- Prices end in 90 (2.12.2026, Moshe): the method below gives a round price (whole ₪100); the site shows it ₪10 lower (3,300 → 3,290, 3,000 → 2,990), except when its hundreds digit is 1 (2,100, 3,100, 5,100, 6,100, 7,100 stay round). `PRICES` holds 95 prices ending in 90 and 10 ending in 100; `SUPER_PRICE` is 6,790. A new or changed price follows the same rule. The extras below (stand, pipe, tile roof, `TILE_STAND_ADD`) stay round. The rule moves the ₪100 / ₪600 / ₪700 steps below by ±₪10 in places: Yardan is ₪90 under Amisragaz in kolat_copper mini and in the copper 150 and iron 120 תקן rows, and a תקן system is regular + ₪590 to ₪610 (EXTRA 200: ₪690 / ₪700).
+- Pricing method (21.10.2026, Moshe): Chromagen = Chromagen list price −28% + parts + worker ₪300 + profit, ×1.18, rounded to ₪100, then the ending rule above. Within each product family the profit equals that of its 150 L base (round prices): solar 150 = ₪3,100, heat exchanger 150 = ₪3,700, regular copper system 150 = ₪5,100 (Chromagen, incl. VAT). A bigger size is never cheaper.
+- In round prices, Amisragaz stays at least ₪100 under Chromagen and Yardan at least ₪100 under Amisragaz. Since 22.10.2026 Yardan has an extra cut (site prices, incl. VAT): solar 80/120/150 = 2,590/2,590/2,690, electric 120/150 = 2,590/2,690, heat exchanger 80/120/120slim/150/150slim = 3,190/3,190/3,290/3,290/3,490. A bigger size is never cheaper; equal is allowed.
+- תקן systems = regular + ₪600 in round prices (iron EXTRA 200: +₪700). The new galvanized stand is included in תקן, so a תקן system shows only the pipe extra.
 - Extras incl. VAT: pipe ₪70/m; new stand ₪350 (regular systems; solar "אם נדרש"); tile roof +₪200. On a tile roof (inside or outside the tiles) the stand costs ₪450: a regular system and a solar tank show the stand extra as ₪450; a תקן system (stand included) adds ₪100 more on tile, ₪300 in all; Super adds ₪150 more on tile, ₪350 in all (TILE_STAND_ADD).
-- Chromagen = exactly the prices in the current quotes (Drive folder "הצעות מחיר חדשות").
+- Chromagen = the prices in the current quotes (Drive folder "הצעות מחיר חדשות", Oct 2026), with the ending rule above since 2.12.2026.
 - Promotions go through a central `PROMOTION` config object, never by editing `PRICES`. The May 2026 campaign was removed and no `PROMOTION` object exists in the file right now; recreate it when the next promotion comes.
 - After regenerating any prices, cross-check them against the `const PRICES` block before showing the result.
 
@@ -120,7 +121,7 @@ Moshe and Iliya's jobs calendar replaced the Google Calendar "עבודות דו�
 - Chromagen manufacturer warranty: 4 years, not 5.
 - Chromagen copper 150L system: 6 years on the collector, 4 years on the boiler.
 - Amisragaz iron collector and system: 4 years, not 5.
-- Chromagen Super: closed-loop, anti-limescale, 150L only, Chromagen only. Flat roof: horizontal on a stand; tile roof: vertical on a tile-roof stand; Super on tile = ₪7,150. Antifreeze fluid and a water mixer included. Piping is aluminium, not copper. Warranty: 4 years + 2 years limited, including limescale damage to the collector. Site price: ₪6,800 incl. VAT; tile roof +₪350 (the usual ₪200 + ₪150 for the stand).
+- Chromagen Super: closed-loop, anti-limescale, 150L only, Chromagen only. Flat roof: horizontal on a stand; tile roof: vertical on a tile-roof stand; Super on tile = ₪7,140. Antifreeze fluid and a water mixer included. Piping is aluminium, not copper. Warranty: 4 years + 2 years limited, including limescale damage to the collector. Site price: ₪6,790 incl. VAT (since 2.12.2026; ₪6,800 before); tile roof +₪350 (the usual ₪200 + ₪150 for the stand).
 - Pipe insulation does not keep the heat in. Never claim it does.
 
 ## Known pitfalls

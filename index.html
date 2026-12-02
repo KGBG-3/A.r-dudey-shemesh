@@ -3336,74 +3336,74 @@ document.addEventListener('DOMContentLoaded', function () {
 // כרומגן Super — מערכת סגורה (מחליף חום), 150 ליטר, כרומגן בלבד
 // המחיר כולל מע"מ, כולל התקנה על גג שטוח (בגג רעפים +ROOF_SURCHARGE ועוד TILE_STAND_ADD.super). לעדכן כאן בלבד.
 // ============================================================
-const SUPER_PRICE = 6800;
+const SUPER_PRICE = 6790;
 
 // ============================================================
 // PRICE DATABASE — המחירים כוללים מע"מ (18%)
 // ============================================================
 const PRICES = {
   solar: {
-    80:  { chromagen:{price:2900,warranty:4}, amisragaz:{price:2800,warranty:5}, yardan:{price:2600,warranty:4} },
-    120: { chromagen:{price:3000,warranty:4}, amisragaz:{price:2900,warranty:5}, yardan:{price:2600,warranty:4} },
-    150: { chromagen:{price:3100,warranty:4}, amisragaz:{price:3000,warranty:5}, yardan:{price:2700,warranty:4} },
-    200: { chromagen:{price:3600,warranty:4}, amisragaz:{price:3300,warranty:5}, yardan:{price:3200,warranty:4} },
+    80:  { chromagen:{price:2890,warranty:4}, amisragaz:{price:2790,warranty:5}, yardan:{price:2590,warranty:4} },
+    120: { chromagen:{price:2990,warranty:4}, amisragaz:{price:2890,warranty:5}, yardan:{price:2590,warranty:4} },
+    150: { chromagen:{price:3100,warranty:4}, amisragaz:{price:2990,warranty:5}, yardan:{price:2690,warranty:4} },
+    200: { chromagen:{price:3590,warranty:4}, amisragaz:{price:3290,warranty:5}, yardan:{price:3190,warranty:4} },
   },
   electric: {
-    30:  { chromagen:{price:2600,warranty:4}, amisragaz:{price:2400,warranty:5}, yardan:{price:2300,warranty:4} },
-    45:  { chromagen:{price:2700,warranty:4}, amisragaz:{price:2500,warranty:5}, yardan:{price:2400,warranty:4} },
-    60:  { chromagen:{price:2800,warranty:4}, amisragaz:{price:2600,warranty:5}, yardan:{price:2500,warranty:4} },
-    80:  { chromagen:{price:2900,warranty:4}, amisragaz:{price:2700,warranty:5}, yardan:{price:2600,warranty:4} },
-    120: { chromagen:{price:3000,warranty:4}, amisragaz:{price:2800,warranty:5}, yardan:{price:2600,warranty:4} },
-    150: { chromagen:{price:3100,warranty:4}, amisragaz:{price:3000,warranty:5}, yardan:{price:2700,warranty:4} },
+    30:  { chromagen:{price:2590,warranty:4}, amisragaz:{price:2390,warranty:5}, yardan:{price:2290,warranty:4} },
+    45:  { chromagen:{price:2690,warranty:4}, amisragaz:{price:2490,warranty:5}, yardan:{price:2390,warranty:4} },
+    60:  { chromagen:{price:2790,warranty:4}, amisragaz:{price:2590,warranty:5}, yardan:{price:2490,warranty:4} },
+    80:  { chromagen:{price:2890,warranty:4}, amisragaz:{price:2690,warranty:5}, yardan:{price:2590,warranty:4} },
+    120: { chromagen:{price:2990,warranty:4}, amisragaz:{price:2790,warranty:5}, yardan:{price:2590,warranty:4} },
+    150: { chromagen:{price:3100,warranty:4}, amisragaz:{price:2990,warranty:5}, yardan:{price:2690,warranty:4} },
   },
   boiler: {
-    80:        { chromagen:{price:3500,warranty:4}, amisragaz:{price:3400,warranty:5}, yardan:{price:3200,warranty:4} },
-    120:       { chromagen:{price:3600,warranty:4}, amisragaz:{price:3500,warranty:5}, yardan:{price:3200,warranty:4} },
-    '120slim': { chromagen:{price:3700,warranty:4}, amisragaz:{price:3600,warranty:5}, yardan:{price:3300,warranty:4} },
-    150:       { chromagen:{price:3700,warranty:4}, amisragaz:{price:3600,warranty:5}, yardan:{price:3300,warranty:4} },
-    '150slim': { chromagen:{price:4000,warranty:4}, amisragaz:{price:3800,warranty:5}, yardan:{price:3500,warranty:4} },
+    80:        { chromagen:{price:3490,warranty:4}, amisragaz:{price:3390,warranty:5}, yardan:{price:3190,warranty:4} },
+    120:       { chromagen:{price:3590,warranty:4}, amisragaz:{price:3490,warranty:5}, yardan:{price:3190,warranty:4} },
+    '120slim': { chromagen:{price:3690,warranty:4}, amisragaz:{price:3590,warranty:5}, yardan:{price:3290,warranty:4} },
+    150:       { chromagen:{price:3690,warranty:4}, amisragaz:{price:3590,warranty:5}, yardan:{price:3290,warranty:4} },
+    '150slim': { chromagen:{price:3990,warranty:4}, amisragaz:{price:3790,warranty:5}, yardan:{price:3490,warranty:4} },
   },
   kolat_copper: {
-    'mini':   { chromagen:{price:2400,warranty:4}, amisragaz:{price:2200,warranty:5}, yardan:{price:2100,warranty:4} },
-    'small':  { chromagen:{price:2700,warranty:4}, amisragaz:{price:2600,warranty:5}, yardan:{price:2500,warranty:4} },
-    'large':  { chromagen:{price:2800,warranty:6}, amisragaz:{price:2700,warranty:5}, yardan:{price:2600,warranty:4} },
-    'xlarge': { chromagen:{price:3300,warranty:4}, amisragaz:{price:3000,warranty:5}, yardan:{price:2900,warranty:4} },
+    'mini':   { chromagen:{price:2390,warranty:4}, amisragaz:{price:2190,warranty:5}, yardan:{price:2100,warranty:4} },
+    'small':  { chromagen:{price:2690,warranty:4}, amisragaz:{price:2590,warranty:5}, yardan:{price:2490,warranty:4} },
+    'large':  { chromagen:{price:2790,warranty:6}, amisragaz:{price:2690,warranty:5}, yardan:{price:2590,warranty:4} },
+    'xlarge': { chromagen:{price:3290,warranty:4}, amisragaz:{price:2990,warranty:5}, yardan:{price:2890,warranty:4} },
   },
   kolat_iron: {
-    'mini':  { chromagen:{price:2800,warranty:4}, amisragaz:{price:2500,warranty:4}, yardan:{price:2400,warranty:4} },
-    'small': { chromagen:{price:3000,warranty:4}, amisragaz:{price:2700,warranty:4}, yardan:{price:2600,warranty:4} },
-    'large': { chromagen:{price:3200,warranty:4}, amisragaz:{price:2800,warranty:4}, yardan:{price:2700,warranty:4} },
-    'xlarge': { chromagen:{price:3500,warranty:4}, amisragaz:{price:3100,warranty:4}, yardan:{price:3000,warranty:4} },
+    'mini':  { chromagen:{price:2790,warranty:4}, amisragaz:{price:2490,warranty:4}, yardan:{price:2390,warranty:4} },
+    'small': { chromagen:{price:2990,warranty:4}, amisragaz:{price:2690,warranty:4}, yardan:{price:2590,warranty:4} },
+    'large': { chromagen:{price:3190,warranty:4}, amisragaz:{price:2790,warranty:4}, yardan:{price:2690,warranty:4} },
+    'xlarge': { chromagen:{price:3490,warranty:4}, amisragaz:{price:3100,warranty:4}, yardan:{price:2990,warranty:4} },
   },
   system: {
     copper: {
       120: {
-        chromagen:{price:4900,warranty:4}, amisragaz:{price:4500,warranty:5}, yardan:{price:4400,warranty:4},
-        chromagen_std:{price:5500,warranty:4}, amisragaz_std:{price:5100,warranty:5}, yardan_std:{price:5000,warranty:4},
+        chromagen:{price:4890,warranty:4}, amisragaz:{price:4490,warranty:5}, yardan:{price:4390,warranty:4},
+        chromagen_std:{price:5490,warranty:4}, amisragaz_std:{price:5100,warranty:5}, yardan_std:{price:4990,warranty:4},
       },
       150: {
-        chromagen:{price:5100,warranty:4}, amisragaz:{price:4600,warranty:5}, yardan:{price:4500,warranty:4},
-        chromagen_std:{price:5700,warranty:4}, amisragaz_std:{price:5200,warranty:5}, yardan_std:{price:5100,warranty:4},
+        chromagen:{price:5100,warranty:4}, amisragaz:{price:4590,warranty:5}, yardan:{price:4490,warranty:4},
+        chromagen_std:{price:5690,warranty:4}, amisragaz_std:{price:5190,warranty:5}, yardan_std:{price:5100,warranty:4},
       },
       200: {
-        chromagen:{price:5900,warranty:4}, amisragaz:{price:5500,warranty:5}, yardan:{price:5400,warranty:4},
-        chromagen_std:{price:6500,warranty:4}, amisragaz_std:{price:6100,warranty:5}, yardan_std:{price:6000,warranty:4},
+        chromagen:{price:5890,warranty:4}, amisragaz:{price:5490,warranty:5}, yardan:{price:5390,warranty:4},
+        chromagen_std:{price:6490,warranty:4}, amisragaz_std:{price:6100,warranty:5}, yardan_std:{price:5990,warranty:4},
       },
     },
     iron: {
       120: {
-        chromagen:{price:5000,warranty:4}, amisragaz:{price:4600,warranty:4}, yardan:{price:4500,warranty:4},
-        chromagen_std:{price:5600,warranty:4}, amisragaz_std:{price:5200,warranty:4}, yardan_std:{price:5100,warranty:4},
+        chromagen:{price:4990,warranty:4}, amisragaz:{price:4590,warranty:4}, yardan:{price:4490,warranty:4},
+        chromagen_std:{price:5590,warranty:4}, amisragaz_std:{price:5190,warranty:4}, yardan_std:{price:5100,warranty:4},
       },
       150: {
-        chromagen:{price:5200,warranty:4}, amisragaz:{price:4800,warranty:4}, yardan:{price:4700,warranty:4},
-        chromagen_std:{price:5800,warranty:4}, amisragaz_std:{price:5400,warranty:4}, yardan_std:{price:5300,warranty:4},
+        chromagen:{price:5190,warranty:4}, amisragaz:{price:4790,warranty:4}, yardan:{price:4690,warranty:4},
+        chromagen_std:{price:5790,warranty:4}, amisragaz_std:{price:5390,warranty:4}, yardan_std:{price:5290,warranty:4},
       },
     },
     iron_extra: {
       200: {
-        chromagen:{price:7100,warranty:4}, amisragaz:{price:6600,warranty:4}, yardan:{price:6500,warranty:4},
-        chromagen_std:{price:7800,warranty:4}, amisragaz_std:{price:7300,warranty:4}, yardan_std:{price:7200,warranty:4},
+        chromagen:{price:7100,warranty:4}, amisragaz:{price:6590,warranty:4}, yardan:{price:6490,warranty:4},
+        chromagen_std:{price:7790,warranty:4}, amisragaz_std:{price:7290,warranty:4}, yardan_std:{price:7190,warranty:4},
       },
     },
   },

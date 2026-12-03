@@ -604,14 +604,33 @@ function parseSiteMsg(raw) {
 // Each line goes to the field it fits; a line that fits none goes to the notes. The job itself is filled only when the
 // message names it (guessTitle), otherwise Moshe types it.
 const PHONE_RE = /(?<![\d+])(?:\+?972[-\s.]?|0)(?:5\d|7\d|[2-489])(?:[-\s.]?\d){7}(?!\d)/g;
+// a number that looks like a phone but has too few or too many digits ("050-123-456"): kept apart, put in the phone
+// field as written and pointed out, so it is checked with the customer and not saved as it is (phoneProblem)
+const PHONE_LOOSE = /(?<![\d+\u0001])(?:\+?972[-\s]?|0)[2-9](?:[-\s]?\d){5,11}(?![\d\u0002])/g;
+// what is wrong with a phone as written, or '' when it is fine or empty: a mobile (05, 07) has 10 digits with its 0,
+// a landline 9; a number abroad 10 to 15 without a 0. A mobile with 9 digits used to pass as a landline.
+function phoneProblem(p) {
+  const d = normPhone(p);
+  if (!d || /^0(?:5|7)\d{8}$|^0[2-489]\d{7}$|^[1-9]\d{9,14}$/.test(d)) return '';
+  if (/^0?(?:5|7)\d{0,7}$/.test(d)) return 'חסרות ספרות במספר: למספר נייד יש 10 ספרות';
+  if (/^0[2-489]\d{0,6}$/.test(d)) return 'חסרות ספרות במספר';
+  if (/^0\d{10,}$/.test(d)) return 'יש במספר יותר מדי ספרות';
+  return 'מספר הטלפון לא נראה תקין';
+}
+// WhatsApp's formatting: a copied number comes with direction marks around it (U+202A … U+202C), non-breaking hyphens
+// (U+2011) and spaces ("+972 50-123-4567" as it looks), and messages copied together start with "[3.12.2026, 12:29] Name:"
+// (Android: "3.12.2026, 12:29 - Name:")
+const plainText = s => String(s || '').replace(/\r/g, '').replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '')
+  .replace(/[\u2010-\u2015\u2212\ufe58\ufe63\uff0d]/g, '-').replace(/[\u00a0\u2007\u2009\u202f]/g, ' ')
+  .replace(/^\[?\d{1,2}[./]\d{1,2}[./]\d{2,4},?\s+\d{1,2}:\d{2}(?::\d{2})?(?:\s*[AaPp][Mm])?\]?\s*(?:-\s*)?[^:\n]{1,40}?:\s/gm, '');
 const tidy = s => String(s || '').replace(/\s+/g, ' ').replace(/^[\s,.\-–:;]+|[\s,.\-–:;]+$/g, '');
 // words that are not a customer's name (job words, greetings, verbs), with or without ה/ו/ש in front
-const NOT_NAME = /(?:^|\s)[והש]?(?:דוד|דודים|שמש|מערכת|קולט|קולטים|גג|מים|חשמל|מחליף|חום|צנרת|צינור|ברז|טרמוסטט|גוף|חימום|נזילה|דולף|נוזל|תקלה|תיקון|להחליף|החלפת|התקנה|להתקין|תתקשר|להתקשר|לפני|אחרי|אתה|שאתה|מגיע|להגיע|תודה|שלום|היי|הי|בוקר|ערב|טוב|רוצה|צריך|צריכה|יש|אין|לא|כן|על|עם|קומה|דירה|בית|רחוב|כתובת|טלפון|נייד|מספר|לקוח|לקוחה|אצל|של|את|זה|זו|הוא|היא|אני|אנחנו|מחר|היום|שעה|בשעה|ליטר|כניסה|בניין|מחיר|עבודה|תאום|תיאום)(?=$|\s)/;
+const NOT_NAME = /(?:^|\s)[והש]?(?:דוד|דודים|שמש|מערכת|קולט|קולטים|גג|מים|חשמל|מחליף|חום|צנרת|צינור|ברז|טרמוסטט|גוף|חימום|נזילה|דולף|נוזל|תקלה|תיקון|להחליף|החלפת|התקנה|להתקין|תתקשר|להתקשר|לפני|אחרי|אתה|שאתה|מגיע|להגיע|תודה|שלום|היי|הי|בוקר|ערב|טוב|רוצה|צריך|צריכה|יש|אין|לא|כן|על|עם|קומה|דירה|בית|רחוב|כתובת|טלפון|נייד|מספר|לקוח|לקוחה|אצל|של|את|או|זה|זו|הוא|היא|אני|אנחנו|מחר|היום|שעה|בשעה|ליטר|כניסה|בניין|מחיר|עבודה|תאום|תיאום)(?=$|\s)/;
 // right next to the phone a one-word place that is not in the area lists is a name (עדי, עומר); "פתח תקווה" or an area town is not
 const looksLikeName = (s, byPhone) => s.length <= 30 && /^[א-ת][א-ת'׳"״\-]*(?:\s+[א-ת][א-ת'׳"״\-]*){0,3}$/.test(s) && !NOT_NAME.test(s)
   && (!townOf(s) || (byPhone && !/\s/.test(s) && !allCities().some(c => townKey(c) === townKey(s))));
 const looksLikeStreet = s => /^(?:(?:ב?רחוב|ב?רח['׳]|ב?שד(?:רות|['׳])|ב?דרך|ב?סמטת|ב?כיכר)\s*)?[א-ת][א-ת'׳"״\-]*(?:\s+[א-ת'׳"״\-]+){0,4}\s+\d{1,4}[א-ת]?(?:\s*\/\s*\d{1,3})?(?=$|[\s,])/.test(s)
-  && !/^(?:קומה|דירה|כניסה|בניין)/.test(s) && !/ליטר|₪|ש"ח|ש״ח|שקל|שעה|מחיר|דוד|מערכת|קולט|מחליף|(?:^|\s)(?:ב?יום|ב?תאריך|מועד|מחר|מחרתיים|היום)(?=$|\s)/.test(s);
+  && !/^(?:קומה|דירה|כניסה|בניין)/.test(s) && !/ליטר|₪|ש"ח|ש״ח|שקל|שעה|מחיר|דוד|מערכת|קולט|מחליף|(?:^|\s)(?:[בל]?יום|ב?תאריך|מועד|[לב]?מחר|[לב]?מחרתיים|[לב]?היום|בבוקר|בצהריים|בצהרים|אחה"צ|אחה״צ|בערב|קבענו|קבעתי|נקבע|נקבעה|סגרנו|תיאמנו|תאמנו)(?=$|\s)/.test(s);
 // the town of an address: it comes last ("הרצל 7 פתח תקווה") or first ("בפתח תקווה ברחוב הרצל 7"), never in the
 // middle, and never a street named after a town ("ירושלים 5"). Longest first: "בני ברק", not the moshav "ברק".
 const STREET_WORD = /^(?:רחוב|רח['׳]|שדרות|שד['׳]|דרך|סמטת|כיכר|שכונת)$/;
@@ -630,6 +649,15 @@ function findTown(s) {
   for (let n = Math.min(4, w.length - 1); n >= 1; n--) { const m = at(0, n); if (m && !/^\d/.test(w[n][0])) return m; }
   return null;
 }
+// "דני מחולון", "יוסי מכפר סבא": a name, and the town it comes from at its end (מ and the town's name; a town
+// whose own name starts with מ, "אבי מגדל", stays part of the name)
+function fromTown(s) {
+  const tw = findTown(s);
+  if (!tw || tw.a === 0) return null;
+  const word = s.slice(tw.a, tw.b).replace(/[.!?:;)"']+$/, '');
+  if (!/^מ-?[א-ת]/.test(word) || townOf(word)) return null;
+  return { who: tidy(s.slice(0, tw.a)), town: tw.name };
+}
 // street, number and town from "הרצל 7 פתח תקווה", "ברחוב הרצל 7 בפתח תקווה" or "פתח תקווה, הרצל 7"
 function splitAddress(s) {
   const tw = findTown(s);
@@ -637,6 +665,14 @@ function splitAddress(s) {
   addr = tidy(addr.replace(/(^|\s)(?:ב|ב-|בעיר|ביישוב)\s*$/, '')).replace(/^(?:ב?רחוב|ב?רח['׳])\s*/, '');
   return { address: tidy(addr.split(',').map(tidy).filter(Boolean).join(', ')), city: tw ? tw.name : '' };
 }
+// a part of the day next to a day in words ("ליום ראשון אחה"צ"), and the words that say the day was set ("קבענו"):
+// with either, the day counts without an hour, unless the sentence asks to call back ("תתקשר מחר בבוקר")
+const PART_OF_DAY = /(?:^|\s)(בבוקר|בצהריים|בצהרים|אחה"צ|אחה״צ|אחהצ|אחר\s+ה?צהריים|אחרי\s+ה?צהריים|בערב|לפנות\s+ערב)(?=$|[\s,.])/;
+const SCHEDULED = /(?:^|\s)(?:קבענו|קבעתי|קבעת|קבעו|נקבע|נקבעה|סגרנו|סגרתי|תיאמנו|תאמנו|תיאמתי|מתואם|מתואמת|נגיע|מגיעים|נבוא|אגיע)(?=$|[\s,.])/;
+const CALL_BACK = /(?:תתקשר|תתקשרו|להתקשר|תצלצל|לצלצל|תחזור|לחזור)/;
+const GREET_WORDS = 'היי|הי|שלום(?:\\s+רב)?|אהלן|בוקר\\s+טוב|ערב\\s+טוב|צהריים\\s+טובים';
+// words that can follow "זה" and are not a name ("זה בקשר לדוד", "זה דחוף")
+const NOT_THIS = /^(?:בקשר|לגבי|בעניין|בנוגע|בנושא|ממש|רק|עוד|כבר|דחוף|בסדר|נכון|טוב|מה|מי|איפה|מתי|למה|כמו|הדוד|המספר|הטלפון|הכתובת|הבית)(?=$|\s)/;
 const DAYS_HE = { 'ראשון': 0, 'שני': 1, 'שלישי': 2, 'רביעי': 3, 'חמישי': 4, 'שישי': 5, 'א': 0, 'ב': 1, 'ג': 2, 'ד': 3, 'ה': 4, 'ו': 5 };
 // a date in digits (15/11, 15.11.26) and a time (10:30, בשעה 10, בין 8 ל-12, 08:00-12:00). A day in words (מחר, ביום רביעי)
 // counts only next to a time, so "תתקשר מחר" does not become the date
@@ -658,35 +694,57 @@ function whenIn(s) {
     let key = `${y}-${pad(dm[2])}-${pad(dm[1])}`;
     if (!dm[3] && key < addDays(todayKey(), -30)) key = `${y + 1}-${pad(dm[2])}-${pad(dm[1])}`;
     out.date = key;
-  } else if (out.from) {
-    const rel = /(?:^|\s)(מחרתיים|מחר|היום)(?=$|[\s,.])/.exec(s);
+  } else {
+    const rel = /(?:^|\s)[לב]?(מחרתיים|מחר|היום)(?=$|[\s,.])/.exec(s);
     const day = /(?:^|\s)[בל]?יום\s+(ראשון|שני|שלישי|רביעי|חמישי|שישי|[א-ו](?=['׳]))/.exec(s);
+    const set = out.from || SCHEDULED.test(s) || (PART_OF_DAY.test(s) && (day || !dropWhen(s)));
+    if (!set || (!out.from && CALL_BACK.test(s))) return out;
     if (rel) out.date = addDays(todayKey(), { 'היום': 0, 'מחר': 1, 'מחרתיים': 2 }[rel[1]]);
     else if (day) out.date = addDays(todayKey(), ((DAYS_HE[day[1]] - wdOf(todayKey()) + 7) % 7) || 7);
   }
+  const part = PART_OF_DAY.exec(s);
+  if (part && out.date && !out.from) out.part = part[1];
   return out;
+}
+// what is left of a piece once its day and hours are taken out ("קבענו ליום ראשון אחה"צ הגפן 12" → "הגפן 12")
+function dropWhen(s) {
+  return tidy(String(s)
+    .replace(/(?:בין|משעה|מ-?)\s*\d{1,2}(?::\d{2})?\s*(?:ל-?|עד(?:\s*שעה)?|[-–])\s*\d{1,2}(?::\d{2})?(?![\d/.])/g, ' ')
+    .replace(/(?<![\d/.:])\d{1,2}:\d{2}(?:\s*[-–]\s*\d{1,2}:\d{2})?(?![\d:])/g, ' ')
+    .replace(/(?:^|\s)ב?שעה\s*\d{1,2}(?::\d{2})?(?![\d/.])/g, ' ')
+    .replace(/(?<![\d/.:])\d{1,2}[./]\d{1,2}(?:[./](?:\d{4}|\d{2}))?(?![\d/.:])/g, ' ')
+    .replace(new RegExp(SCHEDULED.source, 'g'), ' ').replace(new RegExp(PART_OF_DAY.source, 'g'), ' ')
+    .replace(/(?:^|\s)[בל]?יום\s+(?:ראשון|שני|שלישי|רביעי|חמישי|שישי|[א-ו]['׳])(?=$|[\s,.])/g, ' ')
+    .replace(/(?:^|\s)(?:[לב]?(?:מחרתיים|מחר|היום)|ב?תאריך|מועד)(?=$|[\s,.:])/g, ' ')
+    .replace(/(?:^|\s)(?:ל|ב|ל-|ב-)(?=$|\s)/g, ' '));
 }
 const PRICE_RE = /(?:מחיר|סה"כ|סה״כ|סך\s+הכל|עלות|לשלם)\s*[:\-–]?\s*₪?\s*(\d{1,3}(?:,\d{3})+|\d{3,6})|₪\s*(\d{1,3}(?:,\d{3})+|\d{3,6})|(\d{1,3}(?:,\d{3})+|\d{3,6})\s*(?:₪|ש"ח|ש״ח|שח|שקל(?:ים)?)(?![א-ת])/;
 // what is left of a piece once its phone is taken out, when it only said whose phone it is ("הטלפון שלי", "נייד:")
 const PHONE_LABEL = /^ו?(?:ה?טלפון|ה?נייד|ה?פלאפון|ה?סלולרי|ה?מספר|מס['׳]|טל['׳]|פלא['׳])(?:\s+(?:שלי|שלו|שלה|שלנו|הוא|היא|זה|של\s+\S+(?:\s+\S+)?))?$/;
 const GREETING = /^(?:היי|הי|שלום|שלום רב|היי שלום|אהלן|בוקר טוב|ערב טוב|צהריים טובים|תודה|תודה רבה|תודה מראש|בברכה)$/;
 function parseFree(raw) {
-  const t = String(raw || '').replace(/\r/g, '').replace(/[\u200e\u200f\u202a-\u202e]/g, '').replace(/[*_~]/g, '');
-  const out = {}, notes = [], details = [], phones = [];
+  const t = plainText(raw).replace(/[*_~]/g, '');
+  const out = {}, notes = [], details = [], phones = [], odd = [];
   // each line in pieces at commas and full stops (not inside a number: 4,500), so "שמי רחל, גרה ב..., הטלפון 05..." works too
   const lines = [];
   t.split('\n').forEach((line, li) => {
-    const found = [];
+    const found = [], bad = new Set();
     const marked = line.replace(PHONE_RE, m => `\u0001${found.push(m) - 1}\u0002`)
+      .replace(PHONE_LOOSE, m => { const k = found.push(m) - 1; bad.add(k); return `\u0001${k}\u0002`; })
       // "טלפון:", "הנייד שלי" right before a phone only say whose phone it is
-      .replace(/(?:^|\s)ו?(?:מספר\s+)?(?:ה?טלפון|ה?נייד|ה?פלאפון|ה?סלולרי|ה?מספר|מס['׳]|טל['׳]|פלא['׳])(?:\s+(?:שלי|שלו|שלה|שלנו|הוא|היא|זה))?\s*[:\-–]?\s*(?=\u0001)/g, ' ');
+      .replace(/(?:^|\s)ו?(?:מספר\s+)?(?:ה?טלפון|ה?נייד|ה?פלאפון|ה?סלולרי|ה?מספר|מס['׳]|טל['׳]|פלא['׳])(?:\s+(?:שלי|שלו|שלה|שלנו|הוא|היא|זה))?\s*[:\-–]?\s*(?=\u0001)/g, ' ')
+      // "משפחת כהן" is a piece of its own: the name, or a note when the message already gave one ("זה יוסי ... משפחת לוי")
+      .replace(/\s+(?=משפחת\s)/g, ', ');
     marked.split(/(?<!\d),|,(?!\d)|[.!?](?=\s|$)|\s[-–]\s|(?=\u0001)|(?<=\u0002)/).forEach(part => {
-      const mine = [...part.matchAll(/\u0001(\d+)\u0002/g)].map(m => found[+m[1]]);
+      const ids = [...part.matchAll(/\u0001(\d+)\u0002/g)].map(m => +m[1]);
+      const mine = ids.filter(k => !bad.has(k)).map(k => found[k]);
       phones.push(...mine);
+      const broken = ids.filter(k => bad.has(k)).map(k => tidy(found[k]));
+      odd.push(...broken);
       let s = tidy(part.replace(/\u0001\d+\u0002/g, ' '));
       if (PHONE_LABEL.test(s)) s = '';
       const orig = tidy(part.replace(/\u0001(\d+)\u0002/g, (_, k) => found[+k]));
-      if (orig && (mine.length || /[א-תA-Za-z0-9]/.test(s)) && !GREETING.test(s)) lines.push({ s, ph: mine.length > 0, mine, orig, li });
+      if (orig && (ids.length || /[א-תA-Za-z0-9]/.test(s)) && !GREETING.test(s)) lines.push({ s, ph: ids.length > 0, mine, broken, orig, li });
     });
   });
   // a piece right next to a phone on the same line ("דני כהן 052...") is the name before anything else, even a town's name (עדי)
@@ -716,9 +774,21 @@ function parseFree(raw) {
     if (kind === 'notes') { note(v, -2); return true; }
     return false;
   };
+  // a number that is not whole is the phone only when the message has no whole one; any other stays in the notes as written
+  const oddPhone = phones.length ? '' : (odd[0] || '');
   let pending = '';
+  // the town the customer says they are from ("זה דני מחולון") is the job's town when the message gives no other
+  // (the address's own town wins: "זה דני מחולון, הדוד אצל אמא שלי, הגפן 4 בת ים")
+  let fromCity = '';
+  const nameOf = (who, byPhone) => {
+    const from = fromTown(who);
+    if (from && from.who && looksLikeName(from.who, byPhone)) { out.name = from.who; fromCity = fromCity || from.town; return true; }
+    if (looksLikeName(who, byPhone)) { out.name = who; return true; }
+    return false;
+  };
   lines.forEach((ln, i) => {
     const s = ln.s;
+    if (ln.broken.some(b => b !== oddPhone)) { note(ln.orig, ln.li); return; }
     // a line with another phone ("או לבעלה 054...") stays in the notes as it was written
     const other = ln.mine.filter(m => normPhone(m) !== first);
     if (other.length && !ln.mine.some(m => normPhone(m) === first)) { other.forEach(m => noted.add(normPhone(m))); note(ln.orig, ln.li); return; }
@@ -738,22 +808,38 @@ function parseFree(raw) {
       return;
     }
     if (/^(?:קומה|דירה|כניסה|בניין)\s/.test(s)) { details.push(s); return; }
+    // "משפחת לוי": the customer's name when the message gave none, otherwise a note (the name on the door)
+    if (/^משפחת\s+[א-ת]/.test(s)) { if (!out.name && looksLikeName(s.replace(/^משפחת\s+/, ''))) out.name = s; else note(s, ln.li); return; }
     if (!out.address && (looksLikeStreet(s) || (/\d/.test(s) && looksLikeStreet(splitAddress(s).address))) && put('address', s)) return;
     const w = whenIn(s);
     if (w.date || w.from) {
       if (w.date && !out.date) out.date = w.date;
       if (w.from && !out.from) { out.from = w.from; if (w.to) out.to = w.to; }
-      const rest = s.replace(/(?:^|\s)(?:ב?יום|ב?תאריך|מועד|בשעה|שעה|בין|משעה|עד|ל-?|ב-?|בבוקר|בצהריים|אחה"צ|אחה״צ|בערב|מחרתיים|מחר|היום|ראשון|שני|שלישי|רביעי|חמישי|שישי|[א-ו]['׳])(?=$|\s)/g, ' ')
+      if (w.part && !out.part && !out.from) out.part = w.part;
+      // the street can follow the day in the same sentence ("קבענו ליום ראשון אחה"צ הגפן 12")
+      const left = dropWhen(s);
+      if (!out.address && left && (looksLikeStreet(left) || (/\d/.test(left) && looksLikeStreet(splitAddress(left).address))) && put('address', left)) return;
+      const rest = dropWhen(s).replace(/(?:^|\s)(?:ב?יום|ב?תאריך|מועד|בשעה|שעה|בין|משעה|עד|ל-?|ב-?|בבוקר|בצהריים|אחה"צ|אחה״צ|בערב|[לב]?מחרתיים|[לב]?מחר|[לב]?היום|ראשון|שני|שלישי|רביעי|חמישי|שישי|[א-ו]['׳])(?=$|\s)/g, ' ')
         .replace(/[\d:./\-–]+/g, ' ');
       if (tidy(rest).split(' ').filter(x => x.length > 1).length >= 2) note(s, ln.li);
       return;
     }
     const me = /^(?:(?:היי|הי|שלום)[,!.]?\s*)?(?:אני|שמי|קוראים\s+לי)\s+(.+)$/.exec(s);
-    if (me && !out.name && looksLikeName(tidy(me[1]), true)) { out.name = tidy(me[1]); return; }
-    if (!out.name && ln.byPhone && looksLikeName(s, true)) { out.name = s; return; }
+    if (me && !out.name && nameOf(tidy(me[1]), true)) return;
+    // "שלום זה יוסי", "זה יוסי מכפר סבא": "זה" is a name only after a greeting, or with "מ" and a town after it
+    const it = new RegExp(`^(?:(${GREET_WORDS})[,!.]?\\s+)?(?:זה|זאת|זו|כאן|מדבר|מדברת)\\s+(.+)$`).exec(s);
+    if (it && !out.name) {
+      const all = tidy(it[2]), from = fromTown(all), who = from ? from.who : all;
+      if ((it[1] || from) && who.split(' ').length <= 2 && !NOT_THIS.test(who) && looksLikeName(who, true)) {
+        out.name = who;
+        if (from) fromCity = fromCity || from.town;
+        return;
+      }
+    }
+    if (!out.name && ln.byPhone && nameOf(s, true)) return;
     if (!out.city) { const c = townOf(s) || townOf(s.replace(/^ב-?/, '')); if (c && s.split(' ').length <= 4) { out.city = c; return; } }
     const nearPhone = (lines[i - 1] && lines[i - 1].ph) || (lines[i + 1] && lines[i + 1].ph);
-    if (!out.name && nearPhone && looksLikeName(s)) { out.name = s; return; }
+    if (!out.name && nearPhone && nameOf(s)) return;
     const pr = PRICE_RE.exec(s);
     if (pr && out.price == null) {
       out.price = Number((pr[1] || pr[2] || pr[3]).replace(/,/g, ''));
@@ -761,7 +847,9 @@ function parseFree(raw) {
     }
     note(s, ln.li);
   });
+  if (!out.city && fromCity) out.city = fromCity;
   if (phones.length) out.phone = showPhone(phones[0]);
+  else if (oddPhone) out.phone = out.badPhone = oddPhone;
   [...new Set(phones.map(normPhone))].filter(p => p !== first && !noted.has(p)).forEach(p => note(`טלפון נוסף: ${showPhone(p)}`, -1));
   if (details.length) out.address = [out.address, ...details].filter(Boolean).join(', ');
   if (!out.title) { const g = guessTitle(t); if (g) out.title = g; }
@@ -773,7 +861,8 @@ function parseFree(raw) {
     if (last && n.li >= 0 && last.li === n.li) last.text += (phoneOnly(n.text) || phoneOnly(last.text) ? ' ' : ', ') + n.text;
     else joined.push({ ...n });
   });
-  out.notes = [...new Set(joined.map(n => n.text))].join('\n');
+  // a lone "או" between two numbers is not a note ("050-123-456 או 052-…": the first stays, the second is the phone)
+  out.notes = [...new Set(joined.map(n => n.text.replace(/(?:^|\s+)ו?או$/, '').trim()).filter(Boolean))].join('\n');
   return (out.phone || out.name || out.address || out.city || out.date) ? out : null;
 }
 
@@ -797,13 +886,15 @@ function applyMessage(raw, v) {
   if (p.price != null) v.price = p.price;
   if (p.call_before) v.call_before = true;
   if (p.pref_days && p.pref_days.length) v.pref_days = p.pref_days;
-  const got = [p.name && 'שם', p.phone && 'טלפון', (p.city || p.address) && 'כתובת', p.date && (p.from ? 'תאריך ושעה' : 'תאריך'), !p.date && p.from && 'שעה',
+  const got = [p.name && 'שם', p.phone && !(fr && fr.badPhone) && 'טלפון', (p.city || p.address) && 'כתובת', p.date && (p.from ? 'תאריך ושעה' : 'תאריך'), !p.date && p.from && 'שעה',
     p.sale_no && 'מספר מכירה', p.case_no && 'מספר פניה', p.title && 'עבודה', fr && p.price != null && 'מחיר', fr && p.call_before && 'להתקשר לפני', fr && p.notes && 'הערות'].filter(Boolean);
   if (!fr) return { found: `${c ? 'הודעת כרומגן' : 'הודעה מהאתר'}: מילאתי ${got.join(', ')}. כדאי לעבור על הפרטים לפני השמירה.` };
-  const left = [!v.title && 'מה העבודה', !v.date && 'תאריך'].filter(Boolean);
+  const left = [!v.title && 'מה העבודה', !v.date && 'תאריך', p.date && !v.from && 'שעה'].filter(Boolean);
+  const part = fr && fr.part && !v.from ? ` בהודעה כתוב ${fr.part}.` : '';
+  const bad = fr && fr.badPhone ? ` שימו לב: מספר הטלפון בהודעה לא מלא (${fr.badPhone}), כדאי לבדוק מול הלקוח.` : '';
   const dateNote = !p.date && v.date ? ` התאריך לא כתוב בהודעה, כרגע ${dayShort(v.date)}.` : '';
   const ph = normPhone(v.phone), twin = ph.length >= 9 && [...S.jobs.values()].find(j => j.phone_norm === ph && (j.status === 'new' || j.status === 'scheduled'));
-  return { found: `מילאתי ${got.join(', ')}.${left.length ? ` נשאר למלא: ${left.join(', ')}.` : ''}${dateNote}${twin ? ` שימו לב: כבר יש עבודה פתוחה עם הטלפון הזה (#${twin.ref}).` : ''} כדאי לעבור על הפרטים לפני השמירה.` };
+  return { found: `${got.length ? `מילאתי ${got.join(', ')}.` : ''}${left.length ? ` נשאר למלא: ${left.join(', ')}.` : ''}${part}${bad}${dateNote}${twin ? ` שימו לב: כבר יש עבודה פתוחה עם הטלפון הזה (#${twin.ref}).` : ''} כדאי לעבור על הפרטים לפני השמירה.`.trim() };
 }
 
 // ======================================================================
@@ -1220,7 +1311,7 @@ const badAddress = d => /[\u0400-\u04FF]/.test(`${d.address || ''} ${d.city || '
 function jobRow(d, id) {
   const has = s => String(s || '').trim() !== '';
   if (!has(d.title) && !has(d.name)) return { error: 'צריך לפחות מה העבודה או שם הלקוח', step: 'job' };
-  if (has(d.phone) && !/^0[2-9]\d{7,8}$|^[1-9]\d{9,14}$/.test(normPhone(d.phone))) return { error: 'מספר הטלפון לא נראה תקין', step: 'who' };
+  if (has(d.phone) && phoneProblem(d.phone)) return { error: phoneProblem(d.phone), step: 'who' };
   if (badAddress(d)) return { error: badAddress(d), step: 'where' };
   let starts = null, ends = null;
   if (has(d.date)) {
@@ -1281,7 +1372,8 @@ ${spec.found ? `<div class="found" role="status">${esc(spec.found)}</div>` : ''}
 <div class="field"><label for="f-title">מה העבודה</label><input class="input" id="f-title"${AUTO()} name="title" list="titles" value="${esc(d.title)}" maxlength="120" placeholder="למשל: מחליף חום 120 ליטר"></div>
 <datalist id="titles">${TITLES.map(t => `<option value="${esc(t)}">`).join('')}</datalist>
 <div class="grid2"><div class="field"><label for="f-name">שם הלקוח</label><input class="input" id="f-name"${AUTO()} name="name" value="${esc(d.name)}" maxlength="60" autocomplete="off"></div>
-<div class="field"><label for="f-phone">טלפון</label><input class="input" id="f-phone" name="phone" type="tel" inputmode="tel" value="${esc(d.phone)}" maxlength="20" autocomplete="off"></div></div>
+<div class="field"><label for="f-phone">טלפון</label><input class="input" id="f-phone" name="phone" type="tel" inputmode="tel" value="${esc(d.phone)}" maxlength="20" autocomplete="off">
+<div class="err field-msg" id="f-phone-msg" role="status">${esc(phoneProblem(d.phone))}</div></div></div>
 <div class="grid2"><div class="field"><label for="f-city">יישוב</label><input class="input" id="f-city"${AUTO()} name="city" list="cities" value="${esc(d.city)}" maxlength="40" autocomplete="off"></div>
 <div class="field"><label for="f-address">רחוב ומספר</label><input class="input" id="f-address"${AUTO()} name="address" value="${esc(d.address)}" maxlength="120" autocomplete="off"></div></div>
 <datalist id="cities">${allCities().map(c => `<option value="${esc(c)}">`).join('')}</datalist>
@@ -1704,7 +1796,8 @@ ${other ? `<div class="field" style="margin-top:14px"><label for="w-title">מה 
     body = `<p class="wiz-q">מי הלקוח?</p>
 <div class="wiz-grid g3" role="radiogroup" aria-label="מקור">${srcs.map(x => opt('wiz-src', `data-s="${x}"`, d.source === x, WIZ_SRC[x])).join('')}</div>
 ${d.source === 'contractor' ? `<div class="field" style="margin-top:12px"><label for="w-source_name">שם הקבלן</label><input class="input" id="w-source_name" dir="auto" name="source_name" value="${esc(d.source_name)}" maxlength="60" autocomplete="off"></div>` : ''}
-<div class="field" style="margin-top:12px"><label for="w-phone">טלפון</label><input class="input num" id="w-phone" name="phone" type="tel" inputmode="tel" value="${esc(d.phone)}" maxlength="20" autocomplete="off" enterkeyhint="next"></div>
+<div class="field" style="margin-top:12px"><label for="w-phone">טלפון</label><input class="input num" id="w-phone" name="phone" type="tel" inputmode="tel" value="${esc(d.phone)}" maxlength="20" autocomplete="off" enterkeyhint="next">
+<div class="err field-msg" id="w-phone-msg" role="status">${esc(phoneProblem(d.phone))}</div></div>
 <div class="field"><label for="w-name">שם הלקוח</label><input class="input" id="w-name" dir="auto" name="name" value="${esc(d.name)}" maxlength="60" autocomplete="off" enterkeyhint="next" placeholder="${any}"></div>
 ${d.source === 'chromagen' ? `<div class="grid2"><div class="field"><label for="w-sale_no">מספר מכירה</label><input class="input num" id="w-sale_no" name="sale_no" value="${esc(d.sale_no)}" maxlength="20" inputmode="numeric"></div>
 <div class="field"><label for="w-case_no">מספר פניה (אחריות)</label><input class="input num" id="w-case_no" name="case_no" value="${esc(d.case_no || '')}" maxlength="20" inputmode="numeric"></div></div>` : ''}`;
@@ -2275,6 +2368,15 @@ document.addEventListener('input', e => {
     $('#w-street-res', inner).innerHTML = streetResHTML(spec);
     wizFieldUp(e.target); // the streets found show under the field, above the step's buttons
   }
+  // the phone: a number pasted or filled in at once (the phone's own suggestion above the keyboard too) is checked at
+  // once, and a right one is written the usual way at once (+972 54-… → 054-…), so it is seen whose number it is;
+  // while typing, only a hint that was there goes away when the number is right (the rest is checked on leaving the field)
+  if (e.target.id === 'f-phone' || e.target.id === 'w-phone') {
+    const m = $(`#${e.target.id}-msg`, inner), v = e.target.value, bad = phoneProblem(v);
+    const whole = !e.inputType || /^insert(?:FromPaste|ReplacementText|FromDrop)/.test(e.inputType);
+    if (whole && String(v).trim() && !bad && showPhone(v) !== v) e.target.value = showPhone(v);
+    if (m && (whole || !bad)) m.textContent = bad;
+  }
   // a message under a step goes away once the answer is being changed
   if (spec.type === 'wiz' && spec.err) { spec.err = ''; const m = $('#w-err', inner); if (m) m.textContent = ''; }
   // a street in Russian letters: said under the field at the first letter, and not after the whole street was typed
@@ -2293,6 +2395,12 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => {
   const id = e.target.id;
+  // leaving the phone field: a right number is written the usual way (+972 50-123-4567 → 050-123-4567), a wrong one says why
+  if (id === 'f-phone' || id === 'w-phone') {
+    const m = $(`#${id}-msg`, inner), v = e.target.value, bad = phoneProblem(v);
+    if (String(v).trim() && !bad) e.target.value = showPhone(v);
+    if (m) m.textContent = bad;
+  }
   if (id === 'f-date' || id === 's-date') e.target.dispatchEvent(new Event('input', { bubbles: true }));
   if (id === 'w-date') { const spec = S.stack[S.stack.length - 1]; if (spec && spec.type === 'wiz') { wizRead(spec); renderSheet(false); } }
   // a start at or after the end (or no end yet): the end moves to the usual length of a job, so there is one less list to open
@@ -2323,7 +2431,13 @@ const FORMS = {
     const err = $('#f-err', inner);
     Object.assign(spec.values, formValues(form));
     const r = jobRow(spec.values, spec.id);
-    if (r.error) { err.textContent = r.error; return; }
+    if (r.error) {
+      err.textContent = r.error;
+      // a wrong phone: said under the field too, and the field is where the form opens again
+      const ph = r.step === 'who' && $('#f-phone', inner);
+      if (ph) { const m = $('#f-phone-msg', inner); if (m) m.textContent = r.error; ph.focus(); }
+      return;
+    }
     const btn = $('button[type=submit]', form);
     btn.disabled = true;
     try {
@@ -2340,7 +2454,7 @@ const FORMS = {
     const fail = msg => { spec.err = msg; renderSheet(false); };
     spec.err = '';
     if (step === 'job' && !has(d.title)) return fail('בוחרים מה העבודה, או כותבים אותה ב"משהו אחר"');
-    if (step === 'who' && has(d.phone) && !/^0[2-9]\d{7,8}$|^[1-9]\d{9,14}$/.test(normPhone(d.phone))) return fail('מספר הטלפון לא נראה תקין');
+    if (step === 'who' && has(d.phone) && phoneProblem(d.phone)) return fail(phoneProblem(d.phone));
     // a town was typed but not picked from the list under the field: say so, rather than go on without it
     if (step === 'where' && townName(spec.townQ || '').length >= 2) return fail('לוחצים על היישוב ברשימה שמתחת לשדה');
     if (step === 'where' && $('#w-street', inner) && String(spec.streetQ || '').trim()) return fail('לוחצים על הרחוב ברשימה שמתחת לשדה, או על "הרחוב לא ברשימה"');

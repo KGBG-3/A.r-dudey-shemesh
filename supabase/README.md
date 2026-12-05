@@ -18,6 +18,7 @@
 5. Edge Functions ← Deploy a new function ← Via Editor: השם `notify`, מדביקים את `supabase/functions/notify/index.ts`, ובהגדרות של הפונקציה מכבים את Verify JWT.
 6. נכנסים ל-ardudim.co.il/admin, מוסיפים למסך הבית, ובהגדרות מפעילים התראות (בכל טלפון, גם של אבא).
 7. מהמחשב: הגדרות ← העתק ליומן גוגל, ולפי השלבים שם.
+8. נקודת העצירה לרכב (אפשר לדלג, ואז הניווט מגיע לאמצע הבניין כמו קודם): ב-Google Cloud פרויקט עם חיוב פעיל (אצלנו `ardudim-maps`), מפעילים את Geocoding API, יוצרים מפתח ומגבילים אותו ל-Geocoding API בלבד. ב-Quotas שמים מגבלה יומית: 150 ל-SearchDestinations ול-GeocodeLocation, ו-0 לשאר. אחר כך ב-Supabase: Edge Functions ← Secrets, השם `GOOGLE_MAPS_KEY` והמפתח בתור הערך.
 
 ## כללים
 

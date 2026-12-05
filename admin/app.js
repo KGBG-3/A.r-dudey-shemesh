@@ -185,6 +185,13 @@ const hasHouse = j => { const s = navAddress(j && j.address); return /\d/.test(s
 const navReady = j => !!pointOf(j) || hasHouse(j);
 const wazeHref = j => pointOf(j) ? `https://waze.com/ul?ll=${encodeURIComponent(pointOf(j))}&navigate=yes`
   : `https://waze.com/ul?q=${encodeURIComponent(navQuery(j))}&navigate=yes`;
+// The street the point is on, when it is not the address's own (nav_via): Google's place to stop at by car for the
+// house is on another road, and that is where Waze drives (job #1044, 3.12.2026: a house on a footpath is reached
+// from the road behind it).
+// Said under the address, so that a driver who hears another street from Waze knows it is meant.
+const viaOf = j => pointOf(j) && String(j.nav_via || '').trim() ? String(j.nav_via).trim() : '';
+const viaHTML = (j, cls = '') => viaOf(j)
+  ? `<div class="via ${cls}">${ic('nav', 'sm')}<span><span>וויז יגיע דרך רחוב</span> <b translate="no">${esc(viaOf(j))}</b><br><span class="via-why">לפי גוגל זו הגישה ברכב לבניין</span></span></div>` : '';
 // the navigation button: Waze when the address is complete, otherwise the same button opens what is missing
 const navBtn = (j, cls, size) => navReady(j)
   ? `<a class="${cls}" href="${esc(wazeHref(j))}" target="_blank" rel="noopener">${ic('nav', size)}ניווט</a>`
@@ -1073,6 +1080,7 @@ function simpleCardHTML(j) {
 <div class="sj-top">${j.starts_at ? `<b class="sj-time ltr num">${esc(jobTime(j))}–${esc(jobEnd(j))}</b>` : `<span class="pill new">${esc(statusLabel(j))}</span>`}${done ? `<span class="pill done">בוצע</span>` : ''}${isNew && j.source === 'site' ? '' : sourceTag(j)}</div>
 <h3 class="sj-ttl">${esc(j.title || 'עבודה')}</h3>
 ${j.city || j.address ? `<div class="sj-where" translate="no">${j.city ? `<b>${esc(j.city)}</b>` : ''}${j.city && j.address ? ' · ' : ''}${esc(j.address || '')}</div>` : ''}
+${j.status === 'scheduled' ? viaHTML(j, 'sj-via') : ''}
 ${j.name || j.phone ? `<div class="sj-who">${j.name ? `<span translate="no">${esc(j.name)}</span>` : ''}${j.name && j.phone ? ' · ' : ''}${j.phone ? `<span class="ltr num">${esc(showPhone(j.phone))}</span>` : ''}</div>` : ''}
 ${j.call_before && j.status === 'scheduled' ? `<div class="flag sj-flag">${ic('phone', 'sm')}להתקשר ללקוח חצי שעה לפני ההגעה</div>` : ''}
 ${isNew ? prefsHTML(j) : ''}
@@ -1242,7 +1250,7 @@ SHEETS.job = spec => {
   const dl = [];
   if (j.name) dl.push(['לקוח', `<span translate="no">${esc(j.name)}</span>`]);
   if (j.phone) dl.push(['טלפון', `<a class="ltr" href="${esc(telHref(j.phone))}">${esc(showPhone(j.phone))}</a>`]);
-  if (j.city || j.address) dl.push(['כתובת', `<span translate="no">${esc(fullAddress(j))}</span>` + (areaOf(j.city) ? ` <span class="muted small" translate="no">· ${esc(areaOf(j.city))}</span>` : '')]);
+  if (j.city || j.address) dl.push(['כתובת', `<span translate="no">${esc(fullAddress(j))}</span>` + (areaOf(j.city) ? ` <span class="muted small" translate="no">· ${esc(areaOf(j.city))}</span>` : '') + viaHTML(j)]);
   if (j.price != null) dl.push(['מחיר', `<span class="num">₪${fmtNum(j.price)}</span>`]);
   if (j.status === 'new' && j.pref_days && j.pref_days.length) dl.push(['ימים שהלקוח סימן', esc(j.pref_days.map(dayShort).join(', ')) + (j.pref_window ? ' · ' + esc(windowText(j)) : '')]);
   const links = [];

@@ -85,8 +85,9 @@ create table if not exists public.jobs (
   gcal_hash text,
   gcal_state text not null default '',
   gcal_at timestamptz,
-  lat double precision,                        -- the exact point of the address (Google's geocoder, through the calendar script):
+  lat double precision,                        -- the point to drive to for the address (Google's place to stop at by car, or the house):
   lng double precision,                        -- the navigation button drives to it instead of searching for the text
+  nav_via text,                                -- the street that point is on, when it is not the address's own ("וויז יגיע דרך רחוב ...")
   geo_q text not null default '',              -- the address the point was looked up for: "address|city" ('' = not looked up yet)
   geo_at timestamptz,                          -- when it was looked up: a point is kept for 30 days at most
   created_by uuid default auth.uid(),
@@ -104,6 +105,7 @@ alter table public.jobs add column if not exists lat double precision;          
 alter table public.jobs add column if not exists lng double precision;
 alter table public.jobs add column if not exists geo_q text not null default '';
 alter table public.jobs add column if not exists geo_at timestamptz;
+alter table public.jobs add column if not exists nav_via text;                       -- added 6.12.2026
 create index if not exists jobs_starts_at on public.jobs (starts_at);
 create index if not exists jobs_status on public.jobs (status);
 create index if not exists jobs_phone_norm on public.jobs (phone_norm);
@@ -144,7 +146,7 @@ language plpgsql set search_path = '' as $$
 declare
   -- what the server function notes on a job by itself: the calendar copy, the point of the address, the alert
   -- (phone_norm is worked out from phone after this trigger, so it is left out as well)
-  own constant text[] := array['gcal_id', 'gcal_hash', 'gcal_state', 'gcal_at', 'lat', 'lng', 'geo_q', 'geo_at',
+  own constant text[] := array['gcal_id', 'gcal_hash', 'gcal_state', 'gcal_at', 'lat', 'lng', 'nav_via', 'geo_q', 'geo_at',
                                'notified_at', 'updated_at', 'updated_by', 'phone_norm'];
   spot constant text := btrim(new.address) || '|' || btrim(new.city);
 begin
@@ -159,10 +161,10 @@ begin
   if new.geo_q is distinct from spot then
     if new.geo_q <> '' and old.geo_q = spot then
       -- a late answer, for the address the job had before: the point of the address it has now stays
-      new.lat := old.lat; new.lng := old.lng; new.geo_q := old.geo_q; new.geo_at := old.geo_at;
+      new.lat := old.lat; new.lng := old.lng; new.nav_via := old.nav_via; new.geo_q := old.geo_q; new.geo_at := old.geo_at;
     else
       -- the address is another one now (or the point is being dropped): no point, the look-up is made again
-      new.lat := null; new.lng := null; new.geo_q := ''; new.geo_at := null;
+      new.lat := null; new.lng := null; new.nav_via := null; new.geo_q := ''; new.geo_at := null;
     end if;
   end if;
   return new;

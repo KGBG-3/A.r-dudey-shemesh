@@ -257,6 +257,11 @@ html.simple .app{padding-bottom:calc(108px + var(--safe-b))}
 .sj-where b{font-weight:800}
 .sj-who{font-size:17px;color:var(--muted);overflow-wrap:anywhere}
 .sj-flag{font-size:15px}
+.via{display:flex;align-items:flex-start;gap:6px;margin-top:6px;padding:7px 10px;border-radius:10px;background:var(--orange-soft);color:var(--orange-ink);font-size:13.5px;font-weight:700;line-height:1.35}
+.via svg{flex:none;margin-top:2px}
+.via b{color:var(--ink);font-weight:800}
+.via .via-why{font-weight:600;color:var(--muted)}
+.sj-via{font-size:15px}
 .sj-price{font-size:17px}
 .sj .notes{font-size:16.5px;margin:0}
 .sj .refnum,.sj .prefs{margin:0}

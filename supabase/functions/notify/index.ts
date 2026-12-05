@@ -14,8 +14,9 @@
 //     Google Apps Script that runs in Moshe's Google account (its address and password are kept in
 //     settings.gcal, which only the admins can read); a copy that did not get through is made by the
 //     hourly check, or when an admin opens the app (gcalCatchUp)
-//   • asks the same script for the exact point of a job's address (Google's geocoder) and keeps it on the job,
-//     so that the Waze button drives to the point instead of searching for the text
+//   • asks the same script for the exact point of a job's address (Google's geocoder), and Google's newer geocoder
+//     for the place to stop at by car for it (with the secret GOOGLE_MAPS_KEY), and keeps it on the job, so that the
+//     Waze button drives to the point instead of searching for the text
 //
 // Deploy with "Verify JWT" turned off. Every request is limited here instead:
 //   job     only reads the job from the database and acts on what is stored there, so a stray call changes nothing;
@@ -253,6 +254,7 @@ export function eventFor(j: Job) {
   if (j.name) lines.push(`לקוח: ${j.name}`);
   const addr = [j.address, j.city].map((s) => String(s || '').trim()).filter(Boolean).join(', ');
   if (addr) lines.push(`כתובת: ${addr}`);
+  if (j.nav_via && j.lat != null) lines.push(`🚗 וויז יגיע דרך רחוב ${j.nav_via}: לפי גוגל זו הגישה ברכב לבניין`);
   if (j.phone) lines.push(`טלפון: ${showPhone(j.phone)}`);
   if (j.sale_no) lines.push(`מספר מכירה: ${j.sale_no}`);
   if (j.case_no) lines.push(`מספר פניה: ${j.case_no}`);
@@ -464,8 +466,98 @@ export function exactPoint(r: any, j: Job): { lat: number; lng: number } | null 
   }
   return null;
 }
+// ---------- where the car stops: Google's navigation point ----------
+// The point of the house is the middle of the building, and Waze, sent to a point, drives to the road nearest to it.
+// Job #1044 (3.12.2026), a house in כפר סבא, was reached from the road behind it, and that is where Google itself
+// marks the place to stop for that house: 17 metres from it, while its own street is a footpath there (the house next
+// door has only a point to walk to, and the street's points for cars are 150 metres further on). So the point kept is the one
+// Google gives for arriving at the address by car (a navigation point of the Geocoding API v4, SearchDestinations:
+// next to a road, on the side of the house), and when that road is not the address's own street the job says so
+// (nav_via: "וויז יגיע דרך רחוב ..."): a driver who hears another street from Waze knows it is meant. Tried on
+// 6.12.2026 on 20 addresses from the street lists with made-up house numbers: 17 got a point on their own street,
+// one was not found, and one came back in another town (the house's own check above keeps that one out).
+// The key is the function's secret GOOGLE_MAPS_KEY (Google Cloud project ardudim-maps in Moshe's account, limited to
+// the Geocoding API, with daily limits that keep it inside Google's free monthly use). Without the key, when Google
+// answers nothing, or with no point for cars near the house, the house's own point is kept, as before.
+const GEO4 = 'https://geocode.googleapis.com/v4/geocode';
+const mapsKey = () => env('GOOGLE_MAPS_KEY');
+type LatLng = { lat: number; lng: number };
+// metres between two points that are near each other
+export function metres(a: LatLng, b: LatLng): number {
+  const x = (b.lng - a.lng) * 111320 * Math.cos(a.lat * Math.PI / 180), y = (b.lat - a.lat) * 110540;
+  return Math.sqrt(x * x + y * y);
+}
+// deno-lint-ignore no-explicit-any
+const latLng = (l: any): LatLng | null => {
+  const p = l ? { lat: Number(l.latitude ?? l.lat), lng: Number(l.longitude ?? l.lng) } : null;
+  return p && isFinite(p.lat) && isFinite(p.lng) ? p : null;
+};
+const round6 = (n: number) => Math.round(n * 1e6) / 1e6;
+// Google's points to stop at by car for the house: the destination whose place is the house that was found
+// (within 60 metres of it), its navigation points for cars within 120 metres, the nearest first
+// deno-lint-ignore no-explicit-any
+export function drivePoints(d: any, house: LatLng): LatLng[] {
+  for (const x of Array.isArray(d && d.destinations) ? d.destinations : []) {
+    const p = latLng(x && x.primary && x.primary.location);
+    if (!p || metres(house, p) > 60) continue;
+    return (Array.isArray(x.navigationPoints) ? x.navigationPoints : [])
+      // deno-lint-ignore no-explicit-any
+      .filter((n: any) => !Array.isArray(n.travelModes) || !n.travelModes.length || n.travelModes.includes('DRIVE'))
+      // deno-lint-ignore no-explicit-any
+      .map((n: any) => latLng(n.location)).filter((n: LatLng | null): n is LatLng => !!n && metres(house, n) <= 120)
+      .sort((a: LatLng, b: LatLng) => metres(house, a) - metres(house, b));
+  }
+  return [];
+}
+// the roads at a point: the routes Google's reverse geocoder names for it
+// deno-lint-ignore no-explicit-any
+export function roadNames(r: any): string[] {
+  const out: string[] = [];
+  for (const x of Array.isArray(r && r.results) ? r.results : []) {
+    for (const c of Array.isArray(x.addressComponents) ? x.addressComponents : []) {
+      const name = String(c.longText || c.shortText || '').trim();
+      if (Array.isArray(c.types) && c.types.includes('route') && name && !out.includes(name)) out.push(name);
+    }
+  }
+  return out;
+}
+// the street to name when the place to stop is on another one: '' when a road at the point is the address's street,
+// when Google names no road there, or when the street was typed in English letters (it cannot be compared)
+export function viaStreet(asked: string, roads: string[]): string {
+  if (!roads.length || !/[א-ת]/.test(asked) || !nameWords(asked).length) return '';
+  return roads.some((n) => sameStreet(asked, n)) ? '' : roads[0];
+}
+// deno-lint-ignore no-explicit-any
+async function geo4(url: string, mask: string, body?: unknown): Promise<any> {
+  const r = await fetch(url, {
+    method: body === undefined ? 'GET' : 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': mapsKey(), 'X-Goog-FieldMask': mask },
+    body: body === undefined ? undefined : JSON.stringify(body),
+    signal: AbortSignal.timeout(10e3),
+  });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(`google ${r.status} ${(data && data.error && data.error.status) || ''}`.trim());
+  return data;
+}
+// the point to drive to for a house that was found, and the street it is on when that is another one
+// deno-lint-ignore no-explicit-any
+export async function stopPoint(j: Job, house: LatLng, text: string, seen?: any): Promise<(LatLng & { via: string }) | null> {
+  if (!mapsKey()) return null;
+  const d = await geo4(`${GEO4}/destinations`, 'destinations.primary.location,destinations.navigationPoints',
+    { addressQuery: { addressQuery: text }, languageCode: 'he', regionCode: 'IL' });
+  const pts = drivePoints(d, house);
+  if (seen) { seen.answer = d; seen.points = pts; }
+  if (!pts.length) return null;
+  const p = pts[0];
+  const r = await geo4(`${GEO4}/location/${p.lat},${p.lng}?languageCode=he&types=route`, 'results.addressComponents');
+  const roads = roadNames(r);
+  if (seen) seen.roads = roads;
+  return { lat: round6(p.lat), lng: round6(p.lng), via: viaStreet(geoStreet(j).split(',')[0], roads) };
+}
+
 // one look-up for an address; again only when the address is another one.
-// 'point' | 'no-point' | 'same' (looked up already) | 'none' (nothing to look up) | 'old-script' | 'error'
+// 'point' (on the address's street) | 'point-via' (reached from another street) | 'no-point' | 'same' (looked up
+// already) | 'none' (nothing to look up) | 'old-script' | 'error'
 // deno-lint-ignore no-explicit-any
 async function geoStep(j: Job, g: any): Promise<string> {
   const text = geoText(j), key = geoKey(j);
@@ -475,9 +567,43 @@ async function geoStep(j: Job, g: any): Promise<string> {
   const r = await script(g, { op: 'geocode', address: text });
   // a script from before the look-up was added, or one that could not answer: nothing is kept, the next change asks again
   if (!r || !r.ok) return r && r.error === 'op' ? 'old-script' : 'error';
-  const p = exactPoint(r, j);
-  await patchJob(j.id, { lat: p ? p.lat : null, lng: p ? p.lng : null, geo_q: key, geo_at: new Date().toISOString() });
-  return p ? 'point' : 'no-point';
+  const house = exactPoint(r, j);
+  let stop: (LatLng & { via: string }) | null = null;
+  if (house) {
+    try { stop = await stopPoint(j, house, text); } catch (e) { console.error('stop', j.id, String(e).slice(0, 200)); }
+  }
+  const p = stop || house;
+  const body: Record<string, unknown> = { lat: p ? p.lat : null, lng: p ? p.lng : null, geo_q: key, geo_at: new Date().toISOString() };
+  // a database from before the street of arrival was added has no such column
+  if ('nav_via' in j) body.nav_via = stop && stop.via ? stop.via : null;
+  await patchJob(j.id, body);
+  return !p ? 'no-point' : stop && stop.via && 'nav_via' in j ? 'point-via' : 'point';
+}
+// Once, when the key for Google's points to stop at is first there: the points kept before it are the middle of the
+// house, so they are dropped and looked up again (by the hourly run below and by the app when it opens).
+async function newPointsOnce() {
+  if (!mapsKey()) return;
+  if (!(await kvAdd('geo-stop-points', { at: new Date().toISOString() }))) return;
+  await rest('jobs?geo_q=neq.&status=in.(new,scheduled)', { method: 'PATCH', body: { geo_q: '' }, prefer: 'return=minimal' });
+}
+// the points of the coming jobs that were not looked up yet: the jobs from before the look-up existed, the ones
+// whose look-up did not get through, and those dropped above. For up to `ms` at a time; the rest another time.
+// deno-lint-ignore no-explicit-any
+async function lookUpMissing(g: any, ms: number) {
+  const t0 = Date.now(), from = new Date(t0 - 24 * 3600e3).toISOString();
+  const rows: Job[] = [
+    ...await rest(`jobs?select=*&geo_q=eq.&address=neq.&status=eq.scheduled&starts_at=gte.${from}&order=starts_at&limit=25`),
+    ...await rest('jobs?select=*&geo_q=eq.&address=neq.&status=eq.new&order=created_at.desc&limit=10'),
+  ];
+  let points = 0, asked = 0;
+  for (const j of rows) {
+    if (Date.now() - t0 > ms) return { ok: true, points, asked, more: true };
+    const res = await geoStep(j, g);
+    if (res === 'old-script' || res === 'error') return { ok: false, error: res, points, asked };
+    if (res !== 'same' && res !== 'none') asked++;
+    if (res === 'point' || res === 'point-via') points++;
+  }
+  return { ok: true, points, asked };
 }
 // after 30 days the point goes (the database drops it together with the address it was looked up for)
 async function dropOldPoints() {
@@ -524,6 +650,8 @@ async function onJob(id: string) {
   if (g.enabled && g.url && g.token) await step('gcal', async () => { out.gcal = await gcalSync(id, g); });
   // the point of the address: after the calendar, which is what the admins wait for
   if (g.url && g.token) await step('geo', async () => { out.geo = await geoStep(j, g); });
+  // reached from another street: the calendar's copy says so too (eventFor), so it is made again with it
+  if (out.geo === 'point-via' && g.enabled && g.token) await step('gcal', async () => { out.gcal = await gcalSync(id, g); });
   return out;
 }
 
@@ -566,6 +694,7 @@ async function jobAlert(j: Job, st: any, out: Record<string, unknown>) {
 }
 
 async function onHourly() {
+  try { await newPointsOnce(); } catch (e) { console.error('points', String(e).slice(0, 200)); }
   try { await dropOldPoints(); } catch (e) { console.error('points', String(e).slice(0, 200)); }
   const st = await settings();
   let out: Record<string, unknown>;
@@ -579,6 +708,13 @@ async function onHourly() {
     try { out.gcal = await gcalCatchUp(g); } catch (e) {
       out.gcal = { ok: false, error: String(e).slice(0, 200) };
       console.error('gcal catch-up', String(e).slice(0, 300));
+    }
+  }
+  // the points of the coming jobs that have none yet, without waiting for the app to open
+  if (g.url && g.token) {
+    try { out.points = await lookUpMissing(g, 25e3); } catch (e) {
+      out.points = { ok: false, error: String(e).slice(0, 200) };
+      console.error('points', String(e).slice(0, 300));
     }
   }
   return out;
@@ -661,28 +797,23 @@ async function onGcal(input: any, req: Request) {
   // it also says what Google answered for them and whether that is a point to drive to: for checking the rules above
   if (input.sub === 'geo') {
     const j: Job = { address: String(input.address || 'דיזנגוף 50').slice(0, 120), city: String(input.city || 'תל אביב-יפו').slice(0, 60) };
-    const r = await script(g, { op: 'geocode', address: geoText(j) || `${j.address}, ${j.city}, ישראל` });
+    const text = geoText(j) || `${j.address}, ${j.city}, ישראל`;
+    const r = await script(g, { op: 'geocode', address: text });
     if (!r || !r.ok) return { ok: false, error: (r && r.error) || 'unknown' };
-    return { ok: true, found: !!r.found, point: exactPoint(r, j), answer: input.address ? r : undefined };
+    const point = exactPoint(r, j);
+    // and with an address, Google's point to stop at for it, and the road there ('nokey' without the key)
+    // deno-lint-ignore no-explicit-any
+    let stop: any = mapsKey() ? null : 'nokey';
+    // deno-lint-ignore no-explicit-any
+    const seen: any = {};
+    if (input.address && point && mapsKey()) {
+      try { stop = await stopPoint(j, point, text, seen); } catch (e) { stop = { error: String(e).slice(0, 160) }; }
+    }
+    return { ok: true, found: !!r.found, point, stop, answer: input.address ? r : undefined, google: input.address ? seen : undefined };
   }
   // the points of the coming jobs that were not looked up yet: the jobs from before the look-up existed, and the
   // ones whose look-up did not get through. Up to 40 seconds at a time; the admin screen asks again another time.
-  if (input.sub === 'points') {
-    const t0 = Date.now(), from = new Date(t0 - 24 * 3600e3).toISOString();
-    const rows: Job[] = [
-      ...await rest(`jobs?select=*&geo_q=eq.&address=neq.&status=eq.scheduled&starts_at=gte.${from}&order=starts_at&limit=25`),
-      ...await rest('jobs?select=*&geo_q=eq.&address=neq.&status=eq.new&order=created_at.desc&limit=10'),
-    ];
-    let points = 0, asked = 0;
-    for (const j of rows) {
-      if (Date.now() - t0 > 40e3) return { ok: true, points, asked, more: true };
-      const res = await geoStep(j, g);
-      if (res === 'old-script' || res === 'error') return { ok: false, error: res, points, asked };
-      if (res === 'point' || res === 'no-point') asked++;
-      if (res === 'point') points++;
-    }
-    return { ok: true, points, asked };
-  }
+  if (input.sub === 'points') return await lookUpMissing(g, 40e3);
   return { ok: false, error: 'sub' };
 }
 

@@ -165,6 +165,14 @@
           },
           {
             "@type": "Question",
+            "name": "אפשר לקבל מחיר מלא בלי שטכנאי יגיע?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "כן. המחשבון לוקח בחשבון את סוג הגג ומוסיף לבד את התוספת לגג רעפים. תוספות שתלויות בבית, כמו צנרת נוספת (₪70 למטר) או מעמד חדש, מופיעות בהצעה עם המחיר שלהן."
+            }
+          },
+          {
+            "@type": "Question",
             "name": "אפשר לבטל או לשנות מועד שקבעתי?",
             "acceptedAnswer": {
               "@type": "Answer",
@@ -1827,6 +1835,9 @@ body.a11y-high-contrast .q-ribbon,body.a11y-high-contrast .q-ribbon *{color:#000
 .areas-more:hover{color:#fff}
 </style>
 <style id="ardudim-pricefirst-css">
+/* the quiet link under the calculator to the full price list (mehshvon-mehirim.html, Dec 2026) */
+.calc-pricelist{margin:18px 0 0;text-align:center;font-size:15px}
+.calc-pricelist a{color:var(--d-hot-deep);font-weight:700;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:3px}
 /* ===== PRICE FIRST (31.10.2026): the calculator comes before WhatsApp — see #ardudim-pricefirst-js =====
    html.price-seen = the visitor has seen a full price (a calculator quote, or a ?q= / ?p= view) */
 
@@ -2765,6 +2776,7 @@ document.addEventListener('DOMContentLoaded', function () {
     </div>
 
   </div><!-- end calc-card -->
+  <p class="calc-pricelist"><a href="mehshvon-mehirim.html">למחירון המלא</a></p>
 </section>
 
 
@@ -3215,6 +3227,10 @@ document.addEventListener('DOMContentLoaded', function () {
     <div class="faq-item">
       <button class="faq-q" type="button" aria-expanded="false" aria-controls="faq-a-5" onclick="toggleFaq(this)">כמה עולה תיקון דוד שמש?<span class="faq-arrow" aria-hidden="true"></span></button>
       <div class="faq-a" id="faq-a-5">המחיר של תיקון משתנה לפי התקלה והחלקים שצריך להחליף, ולכן כדאי <a href="https://wa.me/972559976041?text=היי%20שלום,%20הגעתי%20מהאתר.%20יש%20לי%20תקלה%20בדוד%20ואשמח%20לקבל%20הצעת%20מחיר%20לתיקון" target="_blank" rel="noopener">לשלוח לנו הודעה בוואטסאפ</a> עם תיאור קצר של התקלה (ותמונה, אם אפשר) — ונחזור אליכם עם הצעת מחיר לתיקון. אם הדוד צריך החלפה, את המחיר המלא תמצאו <a href="#calculator" onclick="event.preventDefault();navGoto('calculator')">במחשבון באתר</a>.</div>
+    </div>
+    <div class="faq-item">
+      <button class="faq-q" type="button" aria-expanded="false" aria-controls="faq-a-9" onclick="toggleFaq(this)">אפשר לקבל מחיר מלא בלי שטכנאי יגיע?<span class="faq-arrow" aria-hidden="true"></span></button>
+      <div class="faq-a" id="faq-a-9">כן. המחשבון לוקח בחשבון את סוג הגג ומוסיף לבד את התוספת לגג רעפים. תוספות שתלויות בבית, כמו צנרת נוספת (<bdi data-price="pipe">₪70</bdi> למטר) או מעמד חדש, מופיעות בהצעה עם המחיר שלהן. <a href="mehshvon-mehirim.html">לכל המחירים</a></div>
     </div>
     <div class="faq-item">
       <button class="faq-q" type="button" aria-expanded="false" aria-controls="faq-a-6" onclick="toggleFaq(this)">אפשר לבטל או לשנות מועד שקבעתי?<span class="faq-arrow" aria-hidden="true"></span></button>
@@ -4565,6 +4581,11 @@ const TRANSLATIONS = {
   'באילו אזורים אתם מתקינים ומתקנים?': 'В каких районах вы работаете?',
   'אנחנו פועלים בפתח תקווה ובכל אזור המרכז: תל אביב, רמת גן, גבעתיים, בני ברק, ראשון לציון, חולון, הרצליה ועוד.': 'Мы работаем в Петах-Тикве и по всему центру страны: Тель-Авив, Рамат-Ган, Гиватаим, Бней-Брак, Ришон-ле-Цион, Холон, Герцлия и другие.',
   'כמה עולה תיקון דוד שמש?': 'Сколько стоит ремонт солнечного бойлера?',
+  'אפשר לקבל מחיר מלא בלי שטכנאי יגיע?': 'Можно ли узнать полную цену без приезда техника?',
+  'כן. המחשבון לוקח בחשבון את סוג הגג ומוסיף לבד את התוספת לגג רעפים. תוספות שתלויות בבית, כמו צנרת נוספת (': 'Да. Калькулятор учитывает тип крыши и сам добавляет доплату за черепичную крышу. Доплаты, которые зависят от дома, например дополнительные трубы (',
+  'למטר) או מעמד חדש, מופיעות בהצעה עם המחיר שלהן.': 'за метр) или новый держатель, указаны в предложении со своей ценой.',
+  'לכל המחירים': 'Все цены',
+  'למחירון המלא': 'Полный прайс-лист',
   'אפשר לבטל או לשנות מועד שקבעתי?': 'Можно ли отменить или перенести согласованную дату?',
   'ביטול או שינוי מועד — בלי עלות. חשוב לעדכן אותנו מוקדם ככל האפשר, בוואטסאפ או בטלפון, כי את הדוד אנחנו מזמינים במיוחד לעבודה שלכם.': 'Отмена или перенос даты — бесплатно. Важно сообщить нам как можно раньше, в WhatsApp или по телефону: бойлер мы заказываем специально для вашей работы.',
   'המחיר משתנה לפי סוג התקלה והחלקים הנדרשים. באתר שלנו יש מחשבון שמראה לך את המחיר המלא — חלקים, עבודה ואחריות — ללא הפתעות.': 'Цена зависит от типа неисправности и необходимых деталей. На нашем сайте есть калькулятор, который показывает полную цену — детали, работа и гарантия — без сюрпризов.',

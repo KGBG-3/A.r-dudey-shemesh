@@ -120,6 +120,7 @@ Moshe and Iliya's jobs calendar replaced the Google Calendar "עבודות דו�
 - Chromagen = the prices in the current quotes (Drive folder "הצעות מחיר חדשות", Oct 2026), with the ending rule above since 2.12.2026.
 - Promotions go through a central `PROMOTION` config object, never by editing `PRICES`. The May 2026 campaign was removed and no `PROMOTION` object exists in the file right now; recreate it when the next promotion comes.
 - After regenerating any prices, cross-check them against the `const PRICES` block before showing the result.
+- After any change to `PRICES`, `EXTRAS` or the quote model (`qModel` and what it calls), run `node scripts/build-price-table.mjs` and then `node scripts/check-price-table.mjs`: they rewrite and verify the price list of `mehshvon-mehirim.html` and the pipe price in the FAQ answer of both pages (the workflow `.github/workflows/price-list.yml` does the same on every push to main, and commits only when the check passes).
 
 ## Product facts (each was corrected once; don't regress)
 - Chromagen manufacturer warranty: 4 years, not 5.

@@ -166,7 +166,8 @@ export function renderTable(M, groups, date) {
     for (const r of g.rows) {
       const l = rowLabel(M, r);
       const name = cap + ' ' + l.main + (l.sub ? ', ' + l.sub : '');
-      out.push(`<tr><th scope="row">${l.main}${l.sub ? `<small>${l.sub}</small>` : ''}</th>` +
+      // the space keeps the size and its note apart in the page's plain text (for search engines); <small> is a block, so nothing moves
+      out.push(`<tr><th scope="row">${l.main}${l.sub ? ` <small>${l.sub}</small>` : ''}</th>` +
         `<td class="pt-price"><bdi>${r.priceText}</bdi></td>` +
         `<td><a class="pt-link" href="https://ardudim.co.il/?p=${r.slug}">${span('pt_more', 'לפרטי המחיר')}<span class="pt-vh"> – ${name}</span></a></td></tr>`);
     }

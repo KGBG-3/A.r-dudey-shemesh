@@ -1,0 +1,35 @@
+# The price list of mehshvon-mehirim.html follows PRICES in index.html.
+# On every push to main that touches the pages or the scripts: rebuild the list (and the pipe price in the FAQ answers),
+# check it against the calculator, and commit the pages only if the check passed. Node only, nothing installed.
+name: price list
+on:
+  push:
+    branches: [main]
+    paths: [index.html, mehshvon-mehirim.html, 'scripts/**']
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: price-list
+  cancel-in-progress: false
+jobs:
+  price-list:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the price list from index.html
+        run: node scripts/build-price-table.mjs
+      - name: Check it against the calculator
+        run: node scripts/check-price-table.mjs
+      - name: Commit the updated pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet; then echo "the price list is up to date"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add mehshvon-mehirim.html index.html
+          git commit -m "מחירון: עדכון אוטומטי לפי PRICES ב-index.html"
+          git push
+          # a push made with the workflow's token may not start a GitHub Pages build by itself: ask for one
+          gh api -X POST "repos/${{ github.repository }}/pages/builds" || echo "::warning::could not request a GitHub Pages build"

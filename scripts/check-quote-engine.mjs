@@ -101,6 +101,11 @@ if (quotes < 100) fail(`only ${quotes} quotes checked`);
   const ru = E.sheetHTML(E.compute(Object.assign({}, q, { brands: ['chromagen'] }), 'ru'), Object.assign({}, q, { show: true, brands: ['chromagen'] }));
   if (ru.indexOf('lang="ru"') < 0 || ru.indexOf('Перенос бойлера') < 0) fail('sheet: the Russian sheet');
   if (/[א-ת]/.test(ru.replace(/<[^>]+>/g, '').replace(/משפחת|לוי|א\.ר|דודי|שמש/g, ''))) fail('sheet: Hebrew left in the Russian sheet');
+  // the roof line too, on every roof (the site's model keeps the roof in Hebrew)
+  for (const roof of E.roofs('solar')) {
+    const qr = { product: 'solar', volume: '150', roof, brands: BRANDS, adds: [], show: false, name: '' };
+    if (/[א-ת]/.test(E.sheetHTML(E.compute(qr, 'ru'), qr).replace(/<[^>]+>/g, '').replace(/א\.ר|דודי|שמש/g, ''))) fail(`sheet: Hebrew left in the Russian sheet (roof ${roof})`);
+  }
   if (E.fileName(E.compute(q, 'he'), { name: 'a/b:c' }).match(/[\\/:*?"<>|]/)) fail('file name: characters a phone cannot save');
 }
 for (const r of Q.REASONS) if (!r.he || (r.k !== 'other' && !r.ru)) fail(`reason ${r.k}: no Hebrew or Russian`);

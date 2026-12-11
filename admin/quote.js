@@ -225,9 +225,10 @@ function engine(L, loadedAt) {
   };
 
   E.title = (c, lang) => { L.__lang(lang); try { return L.qTitle(c.m, lang === 'ru' ? 'ru' : 'he'); } finally { L.__lang('he'); } };
+  // the roof in words: the site's model keeps getRoofLabel()'s Hebrew, which the site translates on the page itself
+  const ROOF_HE = { flat: 'גג שטוח', 'tile-in': 'גג רעפים — בתוך הרעפים', 'tile-out': 'גג רעפים — מחוץ לרעפים', indoor: 'בתוך הבית' };
   E.roofLabel = (roof, lang) => {
-    const tr = { flat: 'גג שטוח', 'tile-in': 'גג רעפים — בתוך הרעפים', 'tile-out': 'גג רעפים — מחוץ לרעפים', indoor: 'בתוך הבית' }[roof] || '';
-    L.__lang(lang); try { return L.qt(tr); } finally { L.__lang('he'); }
+    L.__lang(lang); try { return L.qt(ROOF_HE[roof] || ''); } finally { L.__lang('he'); }
   };
   E.fileName = (c, q) => {
     L.__lang(c.lang);
@@ -273,7 +274,7 @@ function engine(L, loadedAt) {
       const facts = [];
       if (m.product === 'system') facts.push([L.qt('סוג מערכת'), L.qSystemFact(m)]);
       if (m.product === 'super') facts.push([L.qt('סוג מערכת'), 'Super · ' + L.qt(L.superConfigLabel(m.spec.roof ? (m.spec.roof.indexOf('tile') === 0 ? 'tile' : m.spec.roof) : null))]);
-      if (m.spec.roof) facts.push([L.qt('גג'), m.roofLabel]);
+      if (m.spec.roof) facts.push([L.qt('גג'), L.qt(ROOF_HE[m.spec.roof] || m.roofLabel)]);
       const factsHTML = facts.length ? `<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:${n === 1 ? 20 : 18}px">${facts.map(([k, v]) => `<div style="display:flex;align-items:baseline;gap:6px;padding:7px 14px;border-radius:12px;background:#fff;box-shadow:0 0 0 1.5px ${HAIR};font-size:15px"><span style="font-weight:700;color:${MUTED}">${k}:</span><span style="font-weight:800;color:${INK}">${v}</span></div>`).join('')}</div>` : '';
       // the breakdown: only when it was asked for
       const shown = q.show ? c.adds : [];

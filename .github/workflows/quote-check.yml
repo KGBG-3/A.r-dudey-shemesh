@@ -1,0 +1,20 @@
+# The admin's "הצעת מחיר" (admin/quote.js) reads PRICES, the calculator's quote model and the site's A4 quote sheet out of
+# index.html when it opens. On every push and pull request that touches them: run that same reading in Node and check
+# what it gives (scripts/check-quote-engine.mjs). A red X here means Moshe's and Iliya's quotes would stop, or show prices
+# other than the site's: fix index.html or admin/quote.js before merging. Node only, nothing installed.
+name: quote check
+on:
+  push:
+    branches: [main]
+    paths: [index.html, admin/quote.js, 'scripts/check-quote-engine.mjs']
+  pull_request:
+    paths: [index.html, admin/quote.js, 'scripts/check-quote-engine.mjs']
+permissions:
+  contents: read
+jobs:
+  quote-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read the quote out of index.html as the admin does, and check it
+        run: node scripts/check-quote-engine.mjs

@@ -48,6 +48,9 @@ const ICONS = {
   map: '<path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6z"/><path d="M9 4v14M15 6v14"/>',
   refresh: '<path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4.5v4.6h-4.6"/>',
   user: '<circle cx="12" cy="8" r="3.8"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>',
+  tag: '<path d="M3.5 12.2V4.8a1.3 1.3 0 0 1 1.3-1.3h7.4l8.6 8.6a1.3 1.3 0 0 1 0 1.8l-7.4 7.4a1.3 1.3 0 0 1-1.8 0z"/><circle cx="8.2" cy="8.2" r="1.6"/>',
+  minus: '<path d="M5 12h14"/>',
+  file: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 11.5v6M9.4 14.9 12 17.5l2.6-2.6"/>',
 };
 const WA_PATH = 'M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z';
 const ic = (name, cls) => `<svg class="ico${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ''}</svg>`;
@@ -1056,7 +1059,7 @@ function prefsHTML(j) {
 function reqCardHTML(j) {
   const area = areaOf(j.city);
   return `<article class="req" aria-label="בקשה ${esc(j.ref)}">
-<div class="head"><span class="num">#${esc(j.ref)}</span>${sourceTag(j)}<span>${esc(ago(j.created_at))}</span></div>
+<div class="head"><span class="num">#${esc(j.ref)}</span>${sourceTag(j)}${quoteTag(j)}<span>${esc(ago(j.created_at))}</span></div>
 <button type="button" class="linkbtn ttl" data-act="open-job" data-id="${esc(j.id)}">${esc(j.title || 'בקשה')}</button>
 ${j.price ? `<div class="price num">₪${fmtNum(j.price)}</div>` : ''}
 <div class="city">${j.city ? `<b translate="no">${esc(j.city)}</b>` : '<span class="muted">בלי יישוב</span>'}${area ? ` <span class="muted small" translate="no">· ${esc(area)}</span>` : (j.city ? ' <span class="tag">מחוץ לרשימת האזורים</span>' : '')}</div>
@@ -1120,7 +1123,7 @@ function simpleCardHTML(j) {
   else if (!done) btns.push(`<button type="button" class="btn ghost big" data-act="schedule" data-id="${id}">${ic('clock')}שינוי מועד</button>`);
   const refs = [['מספר מכירה', j.sale_no], ['מספר פניה', j.case_no]].filter(r => r[1]);
   return `<article class="sj src-${esc(j.source)}${done ? ' is-done' : ''}" data-id="${id}">
-<div class="sj-top">${j.starts_at ? `<b class="sj-time ltr num">${esc(jobTime(j))}–${esc(jobEnd(j))}</b>` : `<span class="pill new">${esc(statusLabel(j))}</span>`}${done ? `<span class="pill done">בוצע</span>` : ''}${isNew && j.source === 'site' ? '' : sourceTag(j)}</div>
+<div class="sj-top">${j.starts_at ? `<b class="sj-time ltr num">${esc(jobTime(j))}–${esc(jobEnd(j))}</b>` : `<span class="pill new">${esc(statusLabel(j))}</span>`}${done ? `<span class="pill done">בוצע</span>` : ''}${isNew && j.source === 'site' ? '' : sourceTag(j)}${quoteTag(j)}</div>
 <h3 class="sj-ttl">${esc(j.title || 'עבודה')}</h3>
 ${j.city || j.address ? `<div class="sj-where" translate="no">${j.city ? `<b>${esc(j.city)}</b>` : ''}${j.city && j.address ? ' · ' : ''}${esc(j.address || '')}</div>` : ''}
 ${j.status === 'scheduled' ? viaHTML(j, 'sj-via') : ''}
@@ -1135,7 +1138,7 @@ ${!isNew && safeUrl(j.ext_link) ? `<a class="btn ghost block" href="${esc(safeUr
 <div class="sj-more">${done ? `<button type="button" class="linkbtn" data-act="set-status" data-id="${id}" data-s="scheduled">${ic('undo', 'sm')}עוד לא בוצע</button>` : '<span></span>'}<button type="button" class="linkbtn" data-act="open-job" data-id="${id}">פרטים ושינויים</button></div>
 </article>`;
 }
-const simpleBarHTML = () => `<nav class="sbar" aria-label="עבודה חדשה"><div class="inner"><button type="button" class="btn primary sbar-add" data-act="new-job">${ic('plus', 'lg')}עבודה חדשה</button></div></nav>`;
+const simpleBarHTML = () => `<nav class="sbar" aria-label="הוספה"><div class="inner sbar-two"><button type="button" class="btn primary sbar-add" data-act="new-job">${ic('plus', 'lg')}עבודה חדשה</button><button type="button" class="btn navy sbar-add" data-act="quote-new">${ic('tag', 'lg')}הצעת מחיר</button></div></nav>`;
 // in the full screen, for a user whose own screen is the simple one: the way back, on every tab
 const backToSimpleHTML = () => cfgUser(myEmail()).simple ? `<button type="button" class="sim-back" data-act="simple-on">${ic(lng('right', 'left'), 'sm')}חזרה למסך הפשוט</button>` : '';
 // a job that was just saved: brought into view and outlined for a moment, so it is clear where it went
@@ -1220,6 +1223,7 @@ function renderSheet(first) {
     if (spec.after) spec.after(spec);
   } else sheetEl.scrollTop = keepTop;
   if (spec.type === 'wiz' && spec.err) wizErrShow();
+  if (spec.type === 'quote') { if (spec.err) wizErrShow(); quoteAfter(spec); }
 }
 // the field of a step that is filled next. With the keyboard open little of the sheet is left, so the field goes
 // to the top of it and what belongs to it (the streets found, the message) shows right under
@@ -1269,6 +1273,14 @@ window.addEventListener('popstate', () => {
     renderSheet(true);
     return;
   }
+  // the same in the steps of a quote
+  if (!mine && top && top.type === 'quote' && S.stack.length > depth && QSTEPS.indexOf(top.step) > 0) {
+    try { history.pushState({ s: S.stack.length }, ''); } catch (_) { /* file:// */ }
+    quoteRead(top);
+    Object.assign(top, { step: QSTEPS[QSTEPS.indexOf(top.step) - 1], err: '', editBase: '' });
+    renderSheet(true);
+    return;
+  }
   if (S.stack.length > depth) {
     S.stack.length = depth;
     if (depth) renderSheet(true); else hideSheet();
@@ -1306,6 +1318,7 @@ SHEETS.job = spec => {
   if (j.status === 'done') actions.push(`<button type="button" class="btn ghost" data-act="set-status" data-id="${esc(j.id)}" data-s="scheduled">${ic('undo', 'sm')}עוד לא בוצע</button>`);
   if (j.status === 'cancelled') actions.push(`<button type="button" class="btn ghost" data-act="set-status" data-id="${esc(j.id)}" data-s="${j.starts_at ? 'scheduled' : 'new'}">${ic('undo', 'sm')}החזרה</button>`);
   actions.push(`<button type="button" class="btn ghost" data-act="edit-job" data-id="${esc(j.id)}">${ic('edit', 'sm')}עריכה</button>`);
+  if (j.status === 'new' || j.status === 'scheduled') actions.push(`<button type="button" class="btn ghost" data-act="quote-job" data-id="${esc(j.id)}">${ic('tag', 'sm')}${isQuote(j) ? 'פתיחת ההצעה' : 'הצעת מחיר'}</button>`);
   const refs = [['מספר מכירה', j.sale_no], ['מספר פניה', j.case_no]].filter(r => r[1]);
   const refBox = refs.length ? `<div class="refnum">${refs.map(([k, v]) => `<button type="button" class="refnum-item" data-act="copy" data-copy="${esc(v)}" aria-label="${k} ${esc(v)}. לחיצה מעתיקה"><span class="refnum-k">${k}</span><b class="num">${esc(v)}</b>${ic('copy', 'sm')}</button>`).join('')}</div>` : '';
   return `${head(esc(j.title || 'עבודה'), `#${esc(j.ref)} · ${sourceTag(j)} <span class="pill ${esc(j.status)}">${esc(statusLabel(j))}</span>`)}
@@ -1816,6 +1829,7 @@ function streetResHTML(spec) {
 const startBody = (spec, fill) => `<p class="wiz-q">איך להוסיף את העבודה?</p>
 <button type="button" class="wiz-big" data-act="wiz-paste">${ic('paste', 'lg')}<span><b>הדבקת הודעה</b><small>מעתיקים בוואטסאפ את ההודעה של הלקוח או של כרומגן, ואז לוחצים כאן</small></span></button>
 ${fill}
+${spec.id ? '' : `<button type="button" class="wiz-big" data-act="quote-new">${ic('tag', 'lg')}<span><b>הצעת מחיר</b><small>המחיר מהאתר, עם השינויים של העבודה הזאת, ושליחה ללקוח בוואטסאפ</small></span></button>`}
 ${spec.manual ? `<div class="field" style="margin-top:16px"><label for="w-paste">ההודעה</label><textarea class="input" id="w-paste" dir="auto" rows="5" placeholder="נגיעה ארוכה כאן, ואז הדבקה">${esc(spec.raw || '')}</textarea></div>
 <button type="button" class="btn navy block" data-act="wiz-read">קריאת ההודעה</button>` : ''}`;
 // "new job" on the full screen: the same first question. Either way the one form comes after it, filled from the
@@ -1916,6 +1930,310 @@ ${i >= 0 ? `<div class="wiz-n">שלב ${i + 1} מתוך ${WIZ_STEPS.length}</div
 ${spec.found ? `<div class="found wiz-found" role="status">${esc(spec.found)}</div>` : ''}
 <form data-form="wiz" novalidate>${body}<div class="err wiz-err" id="w-err" role="alert">${esc(spec.err || '')}</div>${foot}</form></div>`;
 };
+
+// ======================================================================
+// price quotes ("הצעת מחיר", 11.12.2026, Moshe: the quotes in Drive fit a standard job only, and Iliya cannot change a
+// price without help). The site's own quote, read out of index.html by admin/quote.js (its prices and its A4 sheet),
+// with what this job needs: the brands to show (one, two or all three), the roof, additions and discounts with their
+// reasons, or another price for a brand. The reasons and our notes are kept on the job; the customer sees the reasons
+// only when "להראות ללקוח את פירוט התוספות" is on (off by default). A new quote is saved as a job waiting for a date
+// ("מחכות למועד"); a quote made from a job is written into that job. The PDF is the site's, shared from the phone.
+// ======================================================================
+const QSTEPS = ['what', 'where', 'price', 'who', 'send'];
+const Q_PRODUCTS = [['solar', 'דוד שמש'], ['electric', 'דוד חשמל'], ['boiler', 'מחליף חום'], ['system', 'מערכת מלאה'], ['kolat_copper', 'קולט נחושת'], ['kolat_iron', 'קולט ברזל'], ['super', 'מערכת Super']];
+const Q_BRAND = { chromagen: 'כרומגן', amisragaz: 'אמישראגז', yardan: 'ירדן' };
+const Q_ROOF = { indoor: 'בתוך הבית', flat: 'גג שטוח', 'tile-in': 'גג רעפים, בתוך הרעפים', 'tile-out': 'גג רעפים, מחוץ לרעפים', none: 'לא ידוע עדיין' };
+const Q_KOLAT = { mini: 'מיני', small: 'קטן', large: 'גדול', xlarge: 'גדול extra' };
+const QUOTE = window.ArdudimQuote || null;
+const isQuote = j => /^q1:/.test((j && j.quote_code) || '');
+const quoteTag = j => isQuote(j) && j.status === 'new' ? '<span class="tag quote">הצעת מחיר</span>' : '';
+let QE = null, QE_ERR = '';
+// the engine: read once (and again after ten minutes, so that a price changed on the site reaches the next quote)
+function quoteEngine() {
+  if (!QUOTE) { QE_ERR = 'admin/quote.js'; return Promise.resolve(); }
+  const had = !!QE; // a newer read of the prices replaces the engine quietly: the open step is not drawn again under the user
+  return QUOTE.load().then(e => { QE = e; QE_ERR = ''; }, e => { if (!QE) QE_ERR = errText(e) || String(e); })
+    .then(() => { const top = S.stack[S.stack.length - 1]; if (!had && top && top.type === 'quote') renderSheet(false); });
+}
+// a new quote, or one for a job: its customer, and what it is when the job says so (a quote saved on it, the calculator's
+// ?q= of a request from the site, or a title of the kinds of the steps: "מחליף חום 120 ליטר")
+function quoteState(j) {
+  const q = { product: '', volume: '', sysType: 'regular', kolatType: 'copper', roof: '', brands: ['chromagen', 'amisragaz', 'yardan'],
+              base: {}, adds: [], note: '', show: false, name: '', phone: '', lang: 'he', save: true };
+  if (!j) return q;
+  q.name = j.name || '';
+  q.phone = j.phone ? showPhone(j.phone) : '';
+  const code = String(j.quote_code || '');
+  if (isQuote(j)) {
+    try {
+      const o = JSON.parse(code.slice(3));
+      Object.assign(q, { product: o.p || '', volume: String(o.v || ''), sysType: o.st === 'standard' ? 'standard' : 'regular', kolatType: o.kt === 'iron' ? 'iron' : 'copper',
+        roof: o.r || '', brands: Array.isArray(o.b) && o.b.length ? o.b.filter(b => Q_BRAND[b]) : q.brands, base: o.o && typeof o.o === 'object' ? o.o : {},
+        adds: (Array.isArray(o.a) ? o.a : []).map(a => ({ k: a.k, r: a.r || '', a: String(Math.abs(Number(a.a) || 0) || '') })).filter(a => QUOTE && QUOTE.REASON[a.k]),
+        show: !!o.s, lang: o.l === 'ru' ? 'ru' : 'he' });
+    } catch (_) { /* an old or broken code: start from the job's customer */ }
+    return q;
+  }
+  const site = /^([a-z_]+)\.([a-z0-9]+)\.([rs-])\.([ci-])\.([a-z-]+)\.([a-z]+)/.exec(code);
+  if (site) {
+    Object.assign(q, { product: site[1], volume: site[2], sysType: site[3] === 's' ? 'standard' : 'regular', kolatType: site[4] === 'i' ? 'iron' : 'copper' });
+    if (Q_ROOF[site[5]] && site[5] !== 'none') q.roof = site[5];
+    if (Q_BRAND[site[6]]) q.brands = [site[6]];
+    return q;
+  }
+  const K = wizKind(j.title), P = { 'דוד שמש': 'solar', 'דוד חשמל': 'electric', 'מחליף חום': 'boiler', 'מערכת מלאה': 'system' }[K.kind];
+  if (P) { q.product = P; q.volume = K.size || ''; if (P === 'system' && /תקן/.test(j.title || '')) q.sysType = 'standard'; }
+  return q;
+}
+// the state as the engine reads it: a discount is a minus, the stand on a tile roof is the tile-roof stand
+function quoteQ(q) {
+  const tile = /^tile/.test(q.roof || '');
+  return { product: q.product, volume: q.volume, sysType: q.sysType, kolatType: q.kolatType, roof: q.roof === 'none' ? null : (q.roof || null),
+    brands: q.product === 'super' ? ['chromagen'] : q.brands, base: q.base, show: q.show, name: q.name,
+    adds: q.adds.map(a => { const n = Number(String(a.a).replace(/[^\d]/g, '')) || 0, r = QUOTE.REASON[a.k] || {};
+      return { k: a.k, r: a.r, tile: a.k === 'stand' && tile, a: r.minus ? -n : n }; }) };
+}
+const quoteCalc = (q, lang) => QE && QE.compute(quoteQ(q), lang || 'he');
+const quoteAddLabel = (a, q) => a.k === 'other' ? (String(a.r || '').trim() || 'תוספת לעבודה') : QUOTE.addLabel({ k: a.k, r: a.r, tile: a.k === 'stand' && /^tile/.test(q.roof || '') }, 'he');
+// the job's title, in the words of the jobs list (ru.js turns them into Russian for Iliya)
+function quoteTitle(q, one) {
+  const v = String(q.volume).replace('slim', '');
+  const t = { solar: `דוד שמש ${v} ליטר`, electric: `דוד חשמל ${v} ליטר`, boiler: `מחליף חום ${v} ליטר`, super: 'מערכת Super 150 ליטר',
+    system: `${q.sysType === 'standard' ? 'מערכת תקן' : 'מערכת מלאה'} ${v} ליטר`,
+    kolat_copper: `קולט נחושת ${Q_KOLAT[q.volume] || ''}`.trim(), kolat_iron: `קולט ברזל ${Q_KOLAT[q.volume] || ''}`.trim() }[q.product] || 'הצעת מחיר';
+  return one ? `${t} – ${Q_BRAND[one.base]}` : t;
+}
+const quoteCode = q => 'q1:' + JSON.stringify({ p: q.product, v: String(q.volume), st: q.sysType, kt: q.kolatType, r: q.roof || '', b: q.brands, o: q.base,
+  a: quoteQ(q).adds.map(a => Object.assign({ k: a.k, a: a.a }, a.k === 'other' ? { r: a.r } : {})), s: q.show ? 1 : 0, l: q.lang });
+// what the job's notes keep of a quote: for us, in Hebrew
+function quoteSummary(q, c) {
+  const extra = q.product === 'system' ? (q.kolatType === 'iron' ? 'קולט ברזל' : 'קולט נחושת') : /slim$/.test(q.volume) ? 'צר וארוך' : '';
+  const [y, m, d] = todayKey().split('-').map(Number);
+  const L = [`הצעת מחיר ${d}.${m}.${y}${S.me && S.me.name ? ` (${S.me.name})` : ''}:`,
+    [QE.title(c, 'he'), extra, q.roof && q.roof !== 'none' ? Q_ROOF[q.roof] : 'גג לא ידוע'].filter(Boolean).join(' · '),
+    c.brands.map(b => `${Q_BRAND[b.base]} ₪${fmtNum(b.price)}`).join(' · ')];
+  const own = c.brands.filter(b => b.own != null);
+  if (own.length) L.push('מחיר בסיס אחר: ' + own.map(b => `${Q_BRAND[b.base]} ₪${fmtNum(b.own)} במקום ₪${fmtNum(b.site)}`).join(', '));
+  if (c.adds.length) L.push('תוספות: ' + c.adds.map(a => `${quoteAddLabel(a, q)} ${a.amount < 0 ? '−' : '+'}₪${fmtNum(Math.abs(a.amount))}`).join(', '));
+  if (String(q.note || '').trim()) L.push('הערות: ' + q.note.trim());
+  if (q.show && c.adds.length) L.push('הפירוט הופיע בהצעה ללקוח');
+  if (q.lang === 'ru') L.push('ההצעה ברוסית');
+  return L.join('\n');
+}
+// what is on the screen into the state (before every re-render: a re-render would lose what was typed)
+function quoteRead(spec) {
+  const q = spec.q, val = id => { const f = $('#' + id, inner); return f ? f.value : null; };
+  q.adds.forEach((a, i) => { const n = val('qa-a-' + i), r = val('qa-r-' + i); if (n != null) a.a = n.replace(/[^\d]/g, ''); if (r != null) a.r = r; });
+  const c = quoteCalc(q);
+  (c ? c.all : []).forEach(b => {
+    const v = val('qp-b-' + b.base);
+    if (v == null) return;
+    const n = Number(v.replace(/[^\d]/g, ''));
+    if (n && n !== b.site) q.base[b.base] = n; else delete q.base[b.base];
+  });
+  for (const [id, k] of [['q-note', 'note'], ['q-name', 'name'], ['q-phone', 'phone']]) { const v = val(id); if (v != null) q[k] = v; }
+  for (const [id, k] of [['q-show', 'show'], ['q-save', 'save']]) { const f = $('#' + id, inner); if (f) q[k] = f.checked; }
+}
+// the prices on the step "המחיר", as an amount is typed (without a re-render, so the keyboard stays where it is)
+function quoteTotals(spec) {
+  const c = quoteCalc(spec.q);
+  if (!c) return;
+  c.brands.forEach(b => {
+    const t = $('#qp-t-' + b.base, inner), a = $('#qp-a-' + b.base, inner);
+    if (t) t.textContent = `₪${fmtNum(b.price)}`;
+    if (a) { a.hidden = !c.addSum; a.querySelector('b').textContent = `${c.addSum < 0 ? '−' : '+'}₪${fmtNum(Math.abs(c.addSum))}`; }
+  });
+}
+const quoteDirty = spec => !spec.saved && (spec.q.adds.length || Object.keys(spec.q.base).length || String(spec.q.note).trim() || (!spec.jobId && (String(spec.q.name).trim() || String(spec.q.phone).trim())));
+const canShareFiles = () => { try { return !!(navigator.canShare && navigator.canShare({ files: [new File(['%PDF'], 'x.pdf', { type: 'application/pdf' })] })); } catch (_) { return false; } };
+
+SHEETS.quote = spec => {
+  const q = spec.q, step = spec.step || 'what', i = QSTEPS.indexOf(step);
+  const j = spec.jobId ? S.jobs.get(spec.jobId) : null;
+  const headHTML = `<div class="sheet-head"><h2 id="sheetTitle">הצעת מחיר</h2><button type="button" class="closebtn" data-act="sheet-close" aria-label="סגירה">${ic('x')}</button></div>
+${j ? `<p class="muted q-for"><span>לעבודה</span> <b class="num">#${esc(j.ref)}</b>${j.name ? ` · <span translate="no">${esc(j.name)}</span>` : ''}</p>` : ''}`;
+  if (!QE) {
+    if (!QE_ERR && !spec.asked) { spec.asked = true; quoteEngine(); }
+    return `<div class="wiz wiz-start">${headHTML}${QE_ERR
+      ? `<div class="banner err" role="alert"><b>המחירים לא נטענו מהאתר</b> <span translate="no" dir="ltr">${esc(QE_ERR)}</span></div><button type="button" class="btn navy block" style="margin-top:12px" data-act="q-retry">${ic('refresh', 'sm')}נסו שוב</button>`
+      : `<div class="loading">טוען את המחירים מהאתר…</div>`}</div>`;
+  }
+  // a quote opened again after the site stopped selling that size, or with brands the product is not sold in: back to
+  // the step that needs a new choice
+  if (step !== 'what') {
+    const c0 = quoteCalc(q);
+    if (!c0) { Object.assign(spec, { step: 'what', err: 'בוחרים מה ההצעה ובאיזה גודל' }); return SHEETS.quote(spec); }
+    if (step !== 'where' && !c0.brands.length) { Object.assign(spec, { step: 'where', err: 'בוחרים לפחות חברה אחת' }); return SHEETS.quote(spec); }
+  }
+  const opt = (act, data, on, label, cls) => `<button type="button" class="wiz-opt${cls ? ' ' + cls : ''}" data-act="${act}" ${data} aria-pressed="${!!on}">${label}</button>`;
+  let body = '';
+  if (step === 'what') {
+    body = `<p class="wiz-q">מה ההצעה?</p>
+<div class="wiz-grid">${Q_PRODUCTS.map(([k, l]) => opt('q-prod', `data-k="${k}"`, q.product === k, l)).join('')}</div>`;
+    if (q.product === 'system') {
+      body += `<p class="wiz-sub">איזו מערכת?</p><div class="wiz-grid">${opt('q-sys', 'data-k="regular"', q.sysType !== 'standard', 'רגילה')}${opt('q-sys', 'data-k="standard"', q.sysType === 'standard', 'תקן מלא')}</div>
+<p class="wiz-sub">איזה קולט?</p><div class="wiz-grid">${opt('q-kolat', 'data-k="copper"', q.kolatType !== 'iron', 'קולט נחושת')}${opt('q-kolat', 'data-k="iron"', q.kolatType === 'iron', 'קולט ברזל')}</div>`;
+    }
+    if (q.product && q.product !== 'super') {
+      const kolat = /^kolat/.test(q.product);
+      const size = v => kolat ? `<b>${esc(Q_KOLAT[v] || v)}</b><small>${esc((QE.hint(v) || '').replace(/^דוד/, 'לדוד'))}</small>`
+        : `<b class="num">${esc(v.replace('slim', ''))}</b><small>${/slim$/.test(v) ? 'צר וארוך' : esc(QE.hint(v))}</small>`;
+      body += `<p class="wiz-sub">${kolat ? 'איזה גודל?' : 'כמה ליטר?'}</p><div class="wiz-grid${kolat ? '' : ' g3'}">${QE.sizes(q.product, q.kolatType).map(v => opt('q-size', `data-v="${v}"`, String(q.volume) === v, size(v))).join('')}</div>`;
+    }
+  } else if (step === 'where') {
+    body = `<p class="wiz-q">איפה מתקינים?</p>
+<div class="wiz-grid">${QE.roofs(q.product).concat('none').map(r => opt('q-roof', `data-k="${r}"`, q.roof === r, Q_ROOF[r])).join('')}</div>`;
+    if (q.product === 'super') body += `<p class="wiz-hint">מערכת Super היא של כרומגן בלבד</p>`;
+    else {
+      const c = QE.compute(Object.assign(quoteQ(q), { brands: QE.BRANDS }), 'he');
+      body += `<p class="wiz-sub">אילו חברות בהצעה?</p>
+<div class="wiz-grid g3">${c.all.map(b => opt('q-brand', `data-k="${b.base}"`, q.brands.includes(b.base), `<b>${Q_BRAND[b.base]}</b><small class="num">₪${fmtNum(b.site)}</small>`)).join('')}</div>
+<p class="wiz-hint">אפשר להשאיר חברה אחת, כשהלקוח כבר יודע מה הוא רוצה</p>`;
+    }
+  } else if (step === 'price') {
+    const c = quoteCalc(q);
+    const brand = b => {
+      const own = b.own != null, edit = spec.editBase === b.base;
+      return `<div class="qp" style="--qb:${esc(b.color)}">
+<div class="qp-head"><b class="qp-name">${Q_BRAND[b.base]}</b><b class="qp-total num" id="qp-t-${b.base}">₪${fmtNum(b.price)}</b></div>
+${edit ? `<div class="qp-edit"><label for="qp-b-${b.base}">מחיר לפני התוספות</label><div class="qp-edit-row"><input class="input num" id="qp-b-${b.base}" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" value="${esc(own ? b.own : b.site)}" autocomplete="off">
+<button type="button" class="wiz-chg" data-act="q-base-done">אישור</button></div>
+<button type="button" class="wiz-link" data-act="q-base-site" data-b="${b.base}">חזרה למחיר האתר: <span class="num">₪${fmtNum(b.site)}</span></button></div>`
+  : `<div class="qp-sub"><span>${own ? 'מחיר שלך' : 'מחיר האתר'}</span> <b class="num">₪${fmtNum(own ? b.own : b.site)}</b>${own ? ` <s class="num">₪${fmtNum(b.site)}</s>` : ''}
+<span class="qp-adds" id="qp-a-${b.base}"${c.addSum ? '' : ' hidden'}><span>ועוד</span> <b class="num" dir="ltr">${c.addSum < 0 ? '−' : '+'}₪${fmtNum(Math.abs(c.addSum))}</b></span>
+<button type="button" class="wiz-chg" data-act="q-base" data-b="${b.base}">שינוי מחיר</button></div>`}
+</div>`;
+    };
+    const add = (a, n) => {
+      const r = QUOTE.REASON[a.k] || {};
+      // the pipe: the site's price a metre, as a reminder (the amount is the whole pipe)
+      const hint = a.k === 'pipe' && c.pipe ? `<small class="qa-hint"><span>באתר</span> <span class="num">₪${fmtNum(c.pipe)}</span> <span>למטר</span></small>` : '';
+      return `<div class="qa${r.minus ? ' minus' : ''}">
+${a.k === 'other' ? `<input class="input qa-r" id="qa-r-${n}" dir="auto" value="${esc(a.r)}" maxlength="80" autocomplete="off" placeholder="על מה התוספת?">` : `<div><b class="qa-r">${esc(quoteAddLabel(a, q))}</b>${hint}</div>`}
+<div class="qa-a"><span class="qa-cur" aria-hidden="true">${r.minus ? '−₪' : '₪'}</span><input class="input num" id="qa-a-${n}" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" value="${esc(a.a)}" autocomplete="off" aria-label="סכום"></div>
+<button type="button" class="qa-x" data-act="q-add-del" data-i="${n}" aria-label="הסרה">${ic('x', 'sm')}</button>
+</div>`;
+    };
+    body = `<p class="wiz-q">המחיר</p>
+<div class="qp-list">${c.brands.map(brand).join('')}</div>
+<p class="wiz-sub">תוספות והנחות</p>
+<div class="qa-list">${q.adds.map(add).join('')}</div>
+<div class="qa-chips">${QUOTE.REASONS.map(r => `<button type="button" class="chip" data-act="q-add" data-k="${r.k}">${ic(r.minus ? 'minus' : 'plus', 'sm')}${r.k === 'other' ? 'משהו אחר' : esc(r.k === 'stand' && /^tile/.test(q.roof) ? 'מעמד לגג רעפים' : r.he)}</button>`).join('')}</div>
+<div class="field" style="margin-top:18px"><label for="q-note">הערות שלנו</label><textarea class="input" id="q-note" dir="auto" rows="3" maxlength="1000" placeholder="נשמרות בעבודה במערכת. בהצעה ללקוח הן לא מופיעות">${esc(q.note)}</textarea></div>
+<label class="switch"><input type="checkbox" id="q-show"${q.show ? ' checked' : ''}> להראות ללקוח את פירוט התוספות</label>`;
+  } else if (step === 'who') {
+    body = `<p class="wiz-q">למי ההצעה?</p>
+<p class="wiz-hint q-lead">לא חובה. השם מופיע בהצעה, והטלפון נשמר במערכת</p>
+<div class="field"><label for="q-name">שם הלקוח</label><input class="input" id="q-name" dir="auto" value="${esc(q.name)}" maxlength="60" autocomplete="off" enterkeyhint="next" placeholder="כמו שיופיע בהצעה, למשל משפחת לוי"></div>
+<div class="field"><label for="q-phone">טלפון</label><input class="input num" id="q-phone" type="tel" inputmode="tel" value="${esc(q.phone)}" maxlength="20" autocomplete="off" enterkeyhint="done">
+<div class="err field-msg" id="q-phone-msg" role="status">${esc(String(q.phone).trim() ? phoneProblem(q.phone) : '')}</div></div>`;
+  } else {
+    const share = canShareFiles(), st = spec.pdfState;
+    body = `<p class="wiz-q">שליחה ללקוח</p>
+<div class="field"><span class="lbl">שפת ההצעה</span><div class="wiz-grid">${opt('q-lang', 'data-k="he"', q.lang !== 'ru', 'עברית')}${opt('q-lang', 'data-k="ru"', q.lang === 'ru', '<span translate="no" lang="ru">Русский</span>')}</div></div>
+<div class="q-prev-wrap" id="q-prev-wrap"><div class="q-prev" id="q-prev" translate="no" role="img" aria-label="ההצעה כמו שהלקוח יקבל אותה">${QE.sheetHTML(quoteCalc(q, q.lang), quoteQ(q))}</div></div>
+<label class="switch"><input type="checkbox" id="q-save"${q.save ? ' checked' : ''}> ${spec.jobId ? 'לרשום את ההצעה בעבודה הזאת' : 'לשמור במערכת, ברשימה "מחכות למועד"'}</label>
+${spec.saved ? `<div class="q-saved" role="status">${ic('check', 'sm')}<span>נשמר במערכת</span> <b class="num">#${esc(spec.saved.ref)}</b><button type="button" class="wiz-chg" data-act="q-open-job">פתיחת העבודה</button></div>` : ''}
+<div class="q-more">${share ? `<button type="button" class="btn ghost" data-act="q-pdf" data-m="download">${ic('file', 'sm')}הורדת PDF</button>` : ''}<button type="button" class="btn ghost" data-act="q-save-only"${spec.saving ? ' disabled' : ''}>${ic('check', 'sm')}רק לשמור, בלי לשלוח</button></div>`;
+    spec.share = share;
+    spec.foot = `<button type="button" class="btn ${share ? 'wa' : 'primary'}${st === 'busy' ? ' is-busy' : ''}" data-act="q-pdf" data-m="${share ? 'share' : 'download'}"${st === 'busy' ? ' disabled' : ''}>${st === 'busy' ? 'מכין את ה-PDF…'
+      : st === 'ready' ? `${share ? waIc('sm') : ic('file', 'sm')}ה-PDF מוכן, לחצו לשליחה` : share ? `${waIc('sm')}שליחה בוואטסאפ` : `${ic('file', 'sm')}הורדת PDF`}</button>`;
+  }
+  const back = i > 0 ? `<button type="button" class="btn ghost wiz-prev" data-act="q-back">${ic(lng('right', 'left'), 'sm')}חזרה</button>` : '';
+  const foot = `<div class="wiz-foot">${back}${step === 'send' ? spec.foot : '<button class="btn primary" type="submit">המשך</button>'}</div>`;
+  return `<div class="wiz q-wiz q-${step}">${headHTML}
+<div class="wiz-n">שלב ${i + 1} מתוך ${QSTEPS.length}</div><div class="wiz-prog" aria-hidden="true"><i style="width:${(i + 1) * 100 / QSTEPS.length}%"></i></div>
+<form data-form="quote" novalidate>${body}<div class="err wiz-err" id="w-err" role="alert">${esc(spec.err || '')}</div>${foot}</form></div>`;
+};
+// after the sheet is drawn: the preview fitted and shrunk to the width of the screen, the PDF made ahead of the tap (a
+// share sheet opens only straight from the tap), and the field to type in
+function quoteAfter(spec) {
+  if (spec.focus) { const f = $('#' + spec.focus, inner); spec.focus = ''; if (f) setTimeout(() => { f.focus(); try { f.scrollIntoView({ block: 'center' }); } catch (_) { /* old phone */ } }, 60); }
+  if (spec.step !== 'send' || !QE) return;
+  const wrap = $('#q-prev-wrap', inner), prev = $('#q-prev', inner);
+  const size = () => { const k = wrap.clientWidth / 793; prev.style.transform = `scale(${k})`; wrap.style.height = Math.round(1122 * k) + 'px'; };
+  if (wrap && prev) { size(); QE.fonts(spec.q.lang).then(() => { if (!prev.isConnected) return; QE.L.__lang(spec.q.lang); try { QE.L.qFitSheet(prev); } finally { QE.L.__lang('he'); } size(); }); }
+  quotePdf(spec).promise.catch(() => { /* the button says it */ });
+}
+function quotePdf(spec) {
+  const eq = quoteQ(spec.q), key = JSON.stringify([eq, spec.q.lang, todayKey()]);
+  if (spec.pdf && spec.pdf.key === key) return spec.pdf;
+  const job = { key, blob: null, name: '' };
+  job.promise = QE.pdf(QE.compute(eq, spec.q.lang), eq).then(r => { job.blob = r.blob; job.name = r.name; return job; });
+  job.promise.catch(() => { if (spec.pdf === job) spec.pdf = null; });
+  spec.pdf = job;
+  return job;
+}
+function saveBlob(blob, name) {
+  const url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = name; a.style.display = 'none';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+// the quote into the jobs: a new one is a job waiting for a date, a quote for a job is written into that job (the notes it
+// had, then the quote). Sending it again in the same sitting rewrites that same note, not a second one.
+async function quoteSave(spec) {
+  const q = spec.q, c = quoteCalc(q), one = c.brands.length === 1 ? c.brands[0] : null;
+  const title = quoteTitle(q, one), sum = quoteSummary(q, c), code = quoteCode(q);
+  const id = (spec.saved && spec.saved.id) || spec.jobId;
+  let row;
+  if (id) {
+    // mine: the job this quote made. A job's own title stays, unless a quote gave it (spec.titleFollows) or it has none
+    const j = S.jobs.get(id) || {}, mine = !spec.jobId, follows = mine || spec.titleFollows || !String(j.title || '').trim();
+    row = { notes: [spec.baseNotes, sum].filter(x => String(x || '').trim()).join('\n\n'), quote_code: code };
+    if (follows) { row.title = title; spec.titleFollows = true; }
+    if (one && (follows || j.source === 'private' || j.source === 'site')) row.price = one.price;
+    else if (!one && follows) row.price = null; // the customer has not chosen yet: the prices are in the notes
+    if ((mine || !String(j.name || '').trim()) && String(q.name).trim()) row.name = String(q.name).trim();
+    if ((mine || !j.phone) && String(q.phone).trim()) row.phone = normPhone(q.phone);
+  } else {
+    const r = jobRow({ source: 'private', title, name: q.name, phone: q.phone, price: one ? String(one.price) : '', notes: sum, quote_code: code });
+    if (r.error) throw new Error(r.error);
+    row = r.row;
+  }
+  spec.saving = true;
+  try {
+    const saved = await saveJob(row, id);
+    spec.saved = { id: saved.id, ref: saved.ref };
+    toast(`ההצעה נשמרה בעבודה #${saved.ref}`);
+    refresh();
+  } finally { spec.saving = false; }
+}
+async function quoteSend(spec, mode) {
+  const job = quotePdf(spec);
+  if (!job.blob) {
+    spec.pdfState = 'busy'; spec.err = ''; renderSheet(false);
+    try { await job.promise; spec.pdfState = mode === 'share' ? 'ready' : ''; }
+    catch (e) { spec.pdfState = ''; spec.err = 'לא הצלחתי להכין את ה-PDF. אפשר לנסות שוב'; }
+    renderSheet(false);
+    if (mode !== 'share' && job.blob) { saveBlob(job.blob, job.name); quoteSent(spec); }
+    return; // a share sheet needs a tap of its own: the button now says the PDF is ready
+  }
+  spec.pdfState = '';
+  if (mode === 'share' && spec.share) {
+    try {
+      await navigator.share({ files: [new File([job.blob], job.name, { type: 'application/pdf' })], title: job.name.replace(/\.pdf$/, '') });
+    } catch (e) {
+      if (e && e.name === 'AbortError') { renderSheet(false); return; } // closed without sending
+      saveBlob(job.blob, job.name);
+    }
+  } else saveBlob(job.blob, job.name);
+  quoteSent(spec);
+}
+function quoteSent(spec) {
+  if (!spec.q.save) { renderSheet(false); return; }
+  quoteSave(spec).then(() => renderSheet(false), e => { spec.err = 'ההצעה לא נשמרה במערכת: ' + errText(e); renderSheet(false); });
+}
+// the start of a quote: in the sheet that asked (the question "איך להוסיף את העבודה?"), or a sheet of its own
+function quoteOpen(spec0) {
+  quoteEngine();
+  const top = S.stack[S.stack.length - 1];
+  if (top && (top.type === 'start' || (top.type === 'wiz' && top.step === 'start' && !top.id))) {
+    Object.keys(top).forEach(k => delete top[k]);
+    Object.assign(top, spec0);
+    renderSheet(true);
+  } else openSheet(spec0);
+}
 
 // ---------- schedule a request ----------
 SHEETS.schedule = spec => {
@@ -2133,6 +2451,11 @@ const ACT = {
       wizRead(spec);
       if (spec.orig && JSON.stringify(spec.values) !== spec.orig && !ask('לסגור בלי לשמור?')) return;
     }
+    if (spec && spec.type === 'quote') {
+      if (el.id === 'backdrop') return;
+      if (QE) quoteRead(spec);
+      if (QE && quoteDirty(spec) && !ask('לסגור את ההצעה בלי לשמור?')) return;
+    }
     closeSheet();
   },
   'pick-user': el => {
@@ -2275,6 +2598,81 @@ const ACT = {
     wizMessage(spec, text);
   },
   'wiz-read': () => { const spec = S.stack[S.stack.length - 1]; wizMessage(spec, ($('#w-paste', inner) || {}).value || ''); },
+  // ---------- a price quote
+  'quote-new': () => quoteOpen({ type: 'quote', step: 'what', q: quoteState(null) }),
+  'quote-job': el => {
+    const j = S.jobs.get(el.dataset.id);
+    if (!j) return;
+    // a quote saved on the job opens where it can be sent again; anything else starts at the product
+    const q = quoteState(j), one = q.brands.length === 1 ? { base: q.brands[0] } : null;
+    openSheet({ type: 'quote', step: isQuote(j) ? 'send' : 'what', q, jobId: j.id, baseNotes: j.notes || '', titleFollows: isQuote(j) && j.title === quoteTitle(q, one) });
+    quoteEngine();
+  },
+  'q-retry': () => { const spec = S.stack[S.stack.length - 1]; QE_ERR = ''; spec.asked = false; renderSheet(false); },
+  'q-back': () => {
+    const spec = S.stack[S.stack.length - 1], i = QSTEPS.indexOf(spec.step);
+    quoteRead(spec);
+    Object.assign(spec, { step: QSTEPS[Math.max(0, i - 1)], err: '', editBase: '' });
+    renderSheet(true);
+  },
+  'q-prod': el => {
+    const spec = S.stack[S.stack.length - 1], q = spec.q, k = el.dataset.k;
+    if (q.product !== k) {
+      Object.assign(q, { product: k, base: {}, brands: k === 'super' ? ['chromagen'] : ['chromagen', 'amisragaz', 'yardan'] });
+      if (k === 'super') q.volume = '150';
+      else if (!QE.sizes(k, q.kolatType).includes(String(q.volume))) q.volume = '';
+      if (q.roof === 'indoor' && !QE.roofs(k).includes('indoor')) q.roof = '';
+    }
+    spec.err = '';
+    renderSheet(false);
+  },
+  'q-sys': el => { const spec = S.stack[S.stack.length - 1]; spec.q.sysType = el.dataset.k; spec.q.base = {}; renderSheet(false); },
+  'q-kolat': el => {
+    const spec = S.stack[S.stack.length - 1], q = spec.q;
+    q.kolatType = el.dataset.k; q.base = {};
+    if (!QE.sizes(q.product, q.kolatType).includes(String(q.volume))) q.volume = '';
+    renderSheet(false);
+  },
+  'q-size': el => { const spec = S.stack[S.stack.length - 1]; spec.q.volume = el.dataset.v; spec.q.base = {}; spec.err = ''; renderSheet(false); },
+  'q-roof': el => { const spec = S.stack[S.stack.length - 1]; spec.q.roof = el.dataset.k; spec.err = ''; renderSheet(false); },
+  'q-brand': el => {
+    const spec = S.stack[S.stack.length - 1], q = spec.q, k = el.dataset.k;
+    q.brands = q.brands.includes(k) ? q.brands.filter(b => b !== k) : q.brands.concat(k);
+    spec.err = '';
+    renderSheet(false);
+  },
+  'q-base': el => { const spec = S.stack[S.stack.length - 1]; quoteRead(spec); spec.editBase = el.dataset.b; spec.focus = 'qp-b-' + el.dataset.b; renderSheet(false); },
+  'q-base-done': () => { const spec = S.stack[S.stack.length - 1]; quoteRead(spec); spec.editBase = ''; renderSheet(false); },
+  'q-base-site': el => { const spec = S.stack[S.stack.length - 1]; quoteRead(spec); delete spec.q.base[el.dataset.b]; spec.editBase = ''; renderSheet(false); },
+  'q-add': el => {
+    const spec = S.stack[S.stack.length - 1], q = spec.q, k = el.dataset.k;
+    quoteRead(spec);
+    // the stand comes with the site's price on this roof (₪350, ₪450 on a tile roof); every other amount is typed
+    const c = quoteCalc(q), n = q.adds.length;
+    q.adds.push({ k, r: '', a: k === 'stand' && c && c.stand ? String(c.stand) : '' });
+    spec.err = '';
+    spec.focus = k === 'other' ? 'qa-r-' + n : 'qa-a-' + n;
+    renderSheet(false);
+  },
+  'q-add-del': el => { const spec = S.stack[S.stack.length - 1]; quoteRead(spec); spec.q.adds.splice(Number(el.dataset.i), 1); renderSheet(false); },
+  'q-lang': el => { const spec = S.stack[S.stack.length - 1]; quoteRead(spec); spec.q.lang = el.dataset.k === 'ru' ? 'ru' : 'he'; spec.pdfState = ''; renderSheet(false); },
+  'q-pdf': el => { const spec = S.stack[S.stack.length - 1]; quoteRead(spec); quoteSend(spec, el.dataset.m); },
+  'q-save-only': async () => {
+    const spec = S.stack[S.stack.length - 1];
+    quoteRead(spec);
+    spec.err = '';
+    try { await quoteSave(spec); } catch (e) { spec.err = 'ההצעה לא נשמרה במערכת: ' + errText(e); }
+    renderSheet(false);
+  },
+  'q-open-job': () => {
+    const spec = S.stack[S.stack.length - 1], id = spec.saved && spec.saved.id;
+    if (!id) return;
+    // from a job's sheet: back to it; otherwise the quote's sheet turns into the job's
+    if (spec.jobId) { closeSheet(); return; }
+    Object.keys(spec).forEach(k => delete spec[k]);
+    Object.assign(spec, { type: 'job', id, live: true });
+    renderSheet(true);
+  },
   'set-status': async el => {
     const id = el.dataset.id, s = el.dataset.s, j = S.jobs.get(id);
     if (!j) return;
@@ -2392,6 +2790,12 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && S.stack.length) { e.preventDefault(); closeSheet(); }
+  // a quote's amounts: the keyboard's Enter ("Done" / "Go" on Android) closes the keyboard, it does not go on to the next
+  // step while lines are still being added; in another price for a brand it is "אישור"
+  if (e.key === 'Enter' && S.stack.length && S.stack[S.stack.length - 1].type === 'quote' && /^(?:qa-a-|qa-r-|qp-b-)/.test(e.target.id || '')) {
+    e.preventDefault();
+    if (/^qp-b-/.test(e.target.id)) ACT['q-base-done'](); else e.target.blur();
+  }
   if (e.key === 'Tab' && S.stack.length) {
     const f = $$('a[href],button:not([disabled]),input,select,textarea', inner).filter(x => x.offsetParent !== null);
     if (!f.length) return;
@@ -2429,8 +2833,20 @@ document.addEventListener('input', e => {
     if (whole && String(v).trim() && !bad && showPhone(v) !== v) e.target.value = showPhone(v);
     if (m && (whole || !bad)) m.textContent = bad;
   }
+  // a quote: the prices follow what is typed in the step "המחיר"
+  if (spec.type === 'quote' && /^(?:qa-a-|qa-r-|qp-b-)/.test(e.target.id || '')) {
+    if (/^(?:qa-a-|qp-b-)/.test(e.target.id) && /[^\d]/.test(e.target.value)) e.target.value = e.target.value.replace(/[^\d]/g, '');
+    quoteRead(spec);
+    quoteTotals(spec);
+  }
+  if (e.target.id === 'q-phone') {
+    const m = $('#q-phone-msg', inner), v = e.target.value, bad = phoneProblem(v);
+    const whole = !e.inputType || /^insert(?:FromPaste|ReplacementText|FromDrop)/.test(e.inputType);
+    if (whole && String(v).trim() && !bad && showPhone(v) !== v) e.target.value = showPhone(v);
+    if (m && (whole || !bad)) m.textContent = String(v).trim() ? bad : '';
+  }
   // a message under a step goes away once the answer is being changed
-  if (spec.type === 'wiz' && spec.err) { spec.err = ''; const m = $('#w-err', inner); if (m) m.textContent = ''; }
+  if ((spec.type === 'wiz' || spec.type === 'quote') && spec.err) { spec.err = ''; const m = $('#w-err', inner); if (m) m.textContent = ''; }
   // a street in Russian letters: said under the field at the first letter, and not after the whole street was typed
   if (e.target.id === 'w-address' && spec.type === 'wiz' && badAddress({ address: e.target.value })) {
     spec.err = ADDR_LETTERS;
@@ -2448,10 +2864,10 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   const id = e.target.id;
   // leaving the phone field: a right number is written the usual way (+972 50-123-4567 → 050-123-4567), a wrong one says why
-  if (id === 'f-phone' || id === 'w-phone') {
+  if (id === 'f-phone' || id === 'w-phone' || id === 'q-phone') {
     const m = $(`#${id}-msg`, inner), v = e.target.value, bad = phoneProblem(v);
     if (String(v).trim() && !bad) e.target.value = showPhone(v);
-    if (m) m.textContent = bad;
+    if (m) m.textContent = id === 'q-phone' && !String(v).trim() ? '' : bad;
   }
   if (id === 'f-date' || id === 's-date') e.target.dispatchEvent(new Event('input', { bubbles: true }));
   if (id === 'w-date') { const spec = S.stack[S.stack.length - 1]; if (spec && spec.type === 'wiz') { wizRead(spec); renderSheet(false); } }
@@ -2533,6 +2949,25 @@ const FORMS = {
       toast(spec.id ? 'נשמר' : `נוספה עבודה #${saved.ref}`);
       if (S.simple) flashJob(saved.id);
     } catch (e) { spec.err = errText(e); renderSheet(false); }
+  },
+  quote(form, spec) {
+    quoteRead(spec);
+    const q = spec.q, step = spec.step;
+    const fail = msg => { spec.err = msg; renderSheet(false); };
+    spec.err = '';
+    if (step === 'what' && !q.product) return fail('בוחרים מה ההצעה');
+    if (step === 'what' && !QE.spec(quoteQ(q))) return fail(/^kolat/.test(q.product) ? 'בוחרים גודל' : 'בוחרים כמה ליטר');
+    if (step === 'where' && !q.roof) return fail('בוחרים איפה מתקינים, או "לא ידוע עדיין"');
+    if (step === 'where' && !quoteCalc(q).brands.length) return fail('בוחרים לפחות חברה אחת');
+    if (step === 'price') {
+      if (q.adds.some(a => a.a === '')) return fail('חסר סכום באחת השורות. כותבים סכום, או מוחקים את השורה ב-X');
+      if (quoteCalc(q).brands.some(b => b.price <= 0)) return fail('ההנחה גדולה מהמחיר');
+      spec.editBase = '';
+    }
+    if (step === 'who' && String(q.phone).trim() && phoneProblem(q.phone)) return fail(phoneProblem(q.phone));
+    if (step === 'send') return;
+    spec.step = QSTEPS[QSTEPS.indexOf(step) + 1];
+    renderSheet(true);
   },
   async schedule(form, spec) {
     const j = S.jobs.get(spec.id), err = $('#s-err', inner);

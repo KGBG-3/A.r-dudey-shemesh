@@ -1,0 +1,117 @@
+#!/usr/bin/env node
+// scripts/check-quote-engine.mjs — the admin's "הצעת מחיר" (admin/quote.js) reads PRICES, the calculator's quote model and the
+// site's A4 quote sheet out of index.html when it opens (it lifts the declarations named in its NEEDED list). A declaration
+// that is renamed, removed or moved into a closure in index.html would stop Moshe's and Iliya's quotes with no sign on the
+// site, so this runs that same reading in Node and checks what it gives:
+//   • every declaration is there and runs;
+//   • every product, size, system type and roof the calculator sells gets a quote whose prices are PRICES (plus the tile
+//     roof: ROOF_SURCHARGE and TILE_STAND_ADD), with the brands the site sells it in, in the site's order;
+//   • additions, discounts, a brand's own price and the brands chosen add up as the admin shows them;
+//   • the sheet is built, in Hebrew and in Russian, with the prices, the customer's name (escaped) and the breakdown only
+//     when it was asked for.
+// Node 18+, nothing installed. Run from anywhere: node scripts/check-quote-engine.mjs
+// .github/workflows/quote-check.yml runs it on every push and pull request that touches index.html or the quote files.
+import fs from 'node:fs';
+import vm from 'node:vm';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const fails = [];
+const fail = msg => { fails.push(msg); };
+
+let E, Q;
+try {
+  const ctx = { console };
+  vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'admin/quote.js'), 'utf8'), ctx, { filename: 'admin/quote.js' });
+  Q = ctx.ArdudimQuote;
+  E = Q.fromHtml(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'));
+} catch (e) {
+  console.error('check-quote-engine: the admin cannot read the quote out of index.html: ' + e.message);
+  process.exit(1);
+}
+const L = E.L;
+const BRANDS = ['chromagen', 'amisragaz', 'yardan'];
+
+// ---- every product the calculator sells, at every size and roof: the prices are PRICES' (+ the tile roof)
+const tileAdd = (p, std) => L.ROOF_SURCHARGE.tile_inside + (L.TILE_STAND_ADD[p === 'system' && std ? 'system_std' : p] || 0);
+let quotes = 0;
+for (const p of Object.keys(L.PRODUCT_LABELS)) {
+  const variants = p === 'system' ? [['regular', 'copper'], ['standard', 'copper'], ['regular', 'iron'], ['standard', 'iron']] : [[null, null]];
+  for (const [st, kt] of variants) {
+    const sizes = E.sizes(p, kt);
+    if (!sizes.length) fail(`${p}${kt ? ' ' + kt : ''}: no sizes`);
+    for (const v of sizes) {
+      const table = p === 'system' ? (kt === 'iron' ? Object.assign({}, L.PRICES.system.iron, L.PRICES.system.iron_extra) : L.PRICES.system.copper) : L.PRICES[p];
+      const row = table[v];
+      for (const roof of [null].concat(E.roofs(p))) {
+        const q = { product: p, volume: v, sysType: st, kolatType: kt, roof, brands: BRANDS, adds: [] };
+        const c = E.compute(q, 'he');
+        const where = `${p} ${v}${st ? ' ' + st : ''}${kt ? ' ' + kt : ''} roof=${roof}`;
+        if (!c) { fail(where + ': no quote'); continue; }
+        quotes++;
+        const keys = Object.keys(row).filter(k => (st === 'standard') === /_std$/.test(k));
+        if (c.brands.map(b => b.key).sort().join() !== keys.sort().join()) fail(`${where}: brands ${c.brands.map(b => b.key)} but PRICES has ${keys}`);
+        for (const b of c.brands) {
+          const want = row[b.key].price + (roof && roof.indexOf('tile') === 0 ? tileAdd(p, st === 'standard') : 0);
+          if (b.site !== want || b.price !== want) fail(`${where} ${b.key}: ${b.price}, PRICES says ${want}`);
+          if (!b.warranty) fail(`${where} ${b.key}: no warranty text`);
+        }
+      }
+    }
+  }
+}
+if (quotes < 100) fail(`only ${quotes} quotes checked`);
+
+// ---- the price changes of a quote
+{
+  const q = { product: 'solar', volume: '150', roof: 'tile-in', brands: ['chromagen', 'yardan'], base: { yardan: 2500 },
+    adds: [{ k: 'move', a: 500 }, { k: 'discount', a: -100 }, { k: 'other', r: 'עבודה עם מנוף', a: 800 }, { k: 'other', r: '', a: 300 }, { k: 'stand', a: 0 }, { k: 'nonsense', a: 50 }] };
+  const c = E.compute(q, 'he');
+  const site = k => L.PRICES.solar[150][k].price + tileAdd('solar', false);
+  const got = Object.fromEntries(c.brands.map(b => [b.base, b.price]));
+  if (Object.keys(got).sort().join() !== 'chromagen,yardan') fail('brands chosen: ' + Object.keys(got));
+  if (got.chromagen !== site('chromagen') + 1500) fail(`additions: chromagen ${got.chromagen}, want ${site('chromagen') + 1500}`);
+  if (got.yardan !== 2500 + 1500) fail(`own price + additions: yardan ${got.yardan}, want 4000`);
+  if (c.adds.length !== 4) fail(`additions kept: ${c.adds.length} (an empty amount and an unknown reason go, an amount without a reason stays)`);
+  if (Q.addLabel({ k: 'other', r: '' }, 'he') !== 'תוספת לעבודה' || Q.addLabel({ k: 'stand', tile: true }, 'ru') !== 'Подставка для черепичной крыши') fail('addition labels');
+  if (c.stand !== 450) fail(`the tile-roof stand: ${c.stand}, want 450`);
+  const sys = E.compute({ product: 'system', volume: '150', sysType: 'regular', kolatType: 'copper', roof: 'flat', adds: [] }, 'he');
+  if (sys.stand !== 350 || sys.pipe !== 70) fail(`system extras: stand ${sys.stand}, pipe ${sys.pipe}`);
+  const sup = E.compute({ product: 'super', volume: '150', roof: 'tile-out', brands: BRANDS, adds: [] }, 'he');
+  if (sup.brands.length !== 1 || sup.brands[0].base !== 'chromagen' || sup.brands[0].price !== L.SUPER_PRICE + tileAdd('super')) fail('Super: Chromagen only, with its tile roof');
+  if (E.compute({ product: 'solar', volume: '999' }, 'he') !== null) fail('a size the site does not sell must give no quote');
+}
+
+// ---- the A4 sheet
+{
+  const q = { product: 'boiler', volume: '150slim', roof: 'indoor', brands: BRANDS, adds: [{ k: 'move', a: 500 }], show: false, name: 'משפחת <b>לוי</b>' };
+  const he = E.sheetHTML(E.compute(q, 'he'), q);
+  for (const [k, v] of [['chromagen', 3990], ['amisragaz', 3790], ['yardan', 3490]]) {
+    const price = L.PRICES.boiler['150slim'][k].price + 500;
+    if (he.indexOf(L.qn(price)) < 0) fail(`sheet: no ${k} price ${price}`);
+    void v;
+  }
+  if (!/class="qs"/.test(he) || he.indexOf('דוד מחליף חום 150 ליטר') < 0) fail('sheet: no A4 sheet or title');
+  if (he.indexOf('&lt;b&gt;לוי&lt;/b&gt;') < 0 || he.indexOf('<b>לוי</b>') >= 0) fail('sheet: the customer name is not escaped');
+  if (he.indexOf('פירוט התוספות') >= 0) fail('sheet: the breakdown shows although it was not asked for');
+  const shown = E.sheetHTML(E.compute(q, 'he'), Object.assign({}, q, { show: true }));
+  if (shown.indexOf('פירוט התוספות') < 0 || shown.indexOf('העברת הדוד למקום אחר') < 0) fail('sheet: no breakdown when asked for');
+  const ru = E.sheetHTML(E.compute(Object.assign({}, q, { brands: ['chromagen'] }), 'ru'), Object.assign({}, q, { show: true, brands: ['chromagen'] }));
+  if (ru.indexOf('lang="ru"') < 0 || ru.indexOf('Перенос бойлера') < 0) fail('sheet: the Russian sheet');
+  if (/[א-ת]/.test(ru.replace(/<[^>]+>/g, '').replace(/משפחת|לוי|א\.ר|דודי|שמש/g, ''))) fail('sheet: Hebrew left in the Russian sheet');
+  // the roof line too, on every roof (the site's model keeps the roof in Hebrew)
+  for (const roof of E.roofs('solar')) {
+    const qr = { product: 'solar', volume: '150', roof, brands: BRANDS, adds: [], show: false, name: '' };
+    if (/[א-ת]/.test(E.sheetHTML(E.compute(qr, 'ru'), qr).replace(/<[^>]+>/g, '').replace(/א\.ר|דודי|שמש/g, ''))) fail(`sheet: Hebrew left in the Russian sheet (roof ${roof})`);
+  }
+  if (E.fileName(E.compute(q, 'he'), { name: 'a/b:c' }).match(/[\\/:*?"<>|]/)) fail('file name: characters a phone cannot save');
+}
+for (const r of Q.REASONS) if (!r.he || (r.k !== 'other' && !r.ru)) fail(`reason ${r.k}: no Hebrew or Russian`);
+
+if (fails.length) {
+  console.error('check-quote-engine: ' + fails.length + ' problem(s)\n' + fails.slice(0, 40).map(x => '  • ' + x).join('\n'));
+  process.exit(1);
+}
+console.log(`check-quote-engine: ok (${quotes} quotes of every product, size and roof match PRICES; price changes, sheet in Hebrew and Russian)`);

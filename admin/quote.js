@@ -137,7 +137,12 @@ return { ${NEEDED.concat(...Object.values(ALSO)).join(', ')}, __lang };`);
 // ---------------------------------------------------------------- what the admin adds to the site's quote
 // The reasons with a button in the step "המחיר". `he` is what the quote says in Hebrew (and what the admin shows, through
 // ru.js for Iliya); `ru` is what a Russian quote says. A reason typed by hand ("other") is shown as written.
+// The additions of a quote. `shown`: priced lines that the customer's sheet always lists when they are chosen (Moshe
+// 12.12.2026: the stand at the site's price, the pipe by the metre); the others are in the price, and are listed only
+// when "להראות ללקוח את פירוט התוספות" is on.
 const REASONS = [
+  { k: 'stand', he: 'מעמד מגולוון חדש', ru: 'Новая оцинкованная подставка', shown: true },
+  { k: 'pipe', he: 'צנרת מים וחשמל', ru: 'Трубы для воды и электричества', shown: true },
   { k: 'move', he: 'העברת הדוד למקום אחר', ru: 'Перенос бойлера на другое место' },
   { k: 'drill', he: 'קדיחה חדשה', ru: 'Новое сверление' },
   { k: 'hard', he: 'התקנה מורכבת', ru: 'Сложный монтаж' },
@@ -146,8 +151,6 @@ const REASONS = [
   { k: 'filter', he: 'סנן אבנית', ru: 'Фильтр от накипи' },
   { k: 'mixer', he: 'מערבל מים', ru: 'Смеситель воды' },
   { k: 'reducer', he: 'מקטין לחץ', ru: 'Редуктор давления' },
-  { k: 'pipe', he: 'צנרת מים וחשמל', ru: 'Трубы для воды и электричества' },
-  { k: 'stand', he: 'מעמד מגולוון חדש', ru: 'Новая оцинкованная подставка' },
   { k: 'discount', he: 'הנחה', ru: 'Скидка', minus: true },
   { k: 'other', he: 'אחר', ru: '' },
 ];
@@ -159,6 +162,7 @@ const WORDS = {
   addsNote: { he: 'המחירים בהצעה כבר כוללים את התוספות', ru: 'Цены в предложении уже включают эти доплаты' },
   tileStand: { he: 'מעמד לגג רעפים', ru: 'Подставка для черепичной крыши' },
   other: { he: 'תוספת לעבודה', ru: 'Доплата за работу' },
+  meter: { he: 'מטר', ru: 'м' },
 };
 const word = (k, lang) => WORDS[k][lang === 'ru' ? 'ru' : 'he'];
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -172,7 +176,10 @@ function addLabel(a, lang) {
   const r = REASON[a.k];
   if (!r || a.k === 'other') return String(a.r || '').trim() || word('other', lang);
   if (a.k === 'stand' && a.tile) return word('tileStand', lang);
-  return lang === 'ru' ? r.ru : r.he;
+  const name = lang === 'ru' ? r.ru : r.he;
+  // the pipe by the metre: how many metres, at what price a metre
+  if (a.k === 'pipe' && a.m && a.pp) return `${name} · ${a.m} ${word('meter', lang)} × ₪${a.pp}`;
+  return name;
 }
 
 // ---------------------------------------------------------------- the engine
@@ -201,15 +208,24 @@ function engine(L, loadedAt) {
   E.hint = v => L.VOL_HINTS[v] || '';
   E.roofs = product => ['electric', 'boiler'].includes(product) ? ['indoor', 'flat', 'tile-in', 'tile-out'] : ['flat', 'tile-in', 'tile-out'];
 
+  // the site's prices for the additions the customer sees: the stand (₪379, ₪479 on a tile roof) and the pipe a metre
+  const priceIn = x => { const f = /₪([\d,]+)/.exec(x || ''); return f ? whole(f[1].replace(/,/g, '')) : null; };
+  E.standPrice = tile => priceIn(tile ? (L.STAND_BY_ROOF.system || {}).tile : (L.EXTRAS.system || []).find(x => x.indexOf('מעמד') === 0));
+  E.pipePrice = priceIn((L.EXTRAS.system || []).find(x => x.indexOf('צנרת') !== -1 && x.indexOf('למטר') !== -1));
+
   // The quote: the site's model for the product and roof, the brands that were chosen, each with its price:
   // the site's price (with the roof), or the price typed for it, plus every addition and discount.
+  // The pipe by the metre costs its metres times the site's price a metre (an older line kept only its amount).
   E.compute = (q, lang) => {
     L.__lang(lang);
     const spec = E.spec(q);
     const m = spec && L.qModel(spec);
     L.__lang('he');
     if (!m) return null;
-    const adds = (q.adds || []).filter(a => REASON[a.k]).map(a => Object.assign({}, a, { amount: whole(a.a) })).filter(a => a.amount);
+    const adds = (q.adds || []).filter(a => REASON[a.k]).map(a => {
+      const metres = a.k === 'pipe' ? whole(a.m) : null;
+      return metres && E.pipePrice ? Object.assign({}, a, { m: metres, pp: E.pipePrice, amount: metres * E.pipePrice }) : Object.assign({}, a, { amount: whole(a.a) });
+    }).filter(a => a.amount);
     const addSum = adds.reduce((s, a) => s + a.amount, 0);
     const want = Array.isArray(q.brands) && q.brands.length ? q.brands : BRANDS;
     const all = m.brands.map(b => {
@@ -217,7 +233,7 @@ function engine(L, loadedAt) {
       return Object.assign({}, b, { featured: false, site: b.price, own, price: (own != null ? own : b.price) + addSum });
     });
     const brands = all.filter(b => want.includes(b.base));
-    // the stand on this roof, as the site prices it (₪350, or ₪450 on a tile roof); none where it is in the price
+    // the stand on this roof, as the site prices it (₪379, or ₪479 on a tile roof); none where it is in the price
     const money = (re, list) => { const f = (list || []).map(x => re.exec(x)).find(Boolean); return f ? whole(f[1].replace(/,/g, '')) : null; };
     const stand = money(/^מעמד.*?₪([\d,]+)/, m.extras);
     const pipe = money(/צנרת.*?₪([\d,]+) למטר/, m.extras);
@@ -276,8 +292,9 @@ function engine(L, loadedAt) {
       if (m.product === 'super') facts.push([L.qt('סוג מערכת'), 'Super · ' + L.qt(L.superConfigLabel(m.spec.roof ? (m.spec.roof.indexOf('tile') === 0 ? 'tile' : m.spec.roof) : null))]);
       if (m.spec.roof) facts.push([L.qt('גג'), L.qt(ROOF_HE[m.spec.roof] || m.roofLabel)]);
       const factsHTML = facts.length ? `<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:${n === 1 ? 20 : 18}px">${facts.map(([k, v]) => `<div style="display:flex;align-items:baseline;gap:6px;padding:7px 14px;border-radius:12px;background:#fff;box-shadow:0 0 0 1.5px ${HAIR};font-size:15px"><span style="font-weight:700;color:${MUTED}">${k}:</span><span style="font-weight:800;color:${INK}">${v}</span></div>`).join('')}</div>` : '';
-      // the breakdown: only when it was asked for
-      const shown = q.show ? c.adds : [];
+      // the additions on the sheet: the stand and the pipe whenever they are in the quote, the others only when the
+      // breakdown was asked for (the price on the cards includes them all)
+      const shown = q.show ? c.adds : c.adds.filter(a => REASON[a.k] && REASON[a.k].shown);
       const addsHTML = shown.length ? `<div data-adds style="padding:14px 22px 15px;background:#fff;border-radius:20px;box-shadow:0 0 0 1.5px ${HAIR};display:flex;flex-direction:column;gap:7px">
 <div style="display:flex;align-items:center;gap:10px">
 <span style="display:flex;width:30px;height:30px;align-items:center;justify-content:center;border-radius:9px;background:${NAVY}">${L.qIcon('plus', { size: 17, color: L.Q_AMBER })}</span>

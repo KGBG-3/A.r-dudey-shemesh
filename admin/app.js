@@ -1969,7 +1969,7 @@ function quoteState(j) {
       const o = JSON.parse(code.slice(3));
       Object.assign(q, { product: o.p || '', volume: String(o.v || ''), sysType: o.st === 'standard' ? 'standard' : 'regular', kolatType: o.kt === 'iron' ? 'iron' : 'copper',
         roof: o.r || '', brands: Array.isArray(o.b) && o.b.length ? o.b.filter(b => Q_BRAND[b]) : q.brands, base: o.o && typeof o.o === 'object' ? o.o : {},
-        adds: (Array.isArray(o.a) ? o.a : []).map(a => ({ k: a.k, r: a.r || '', a: String(Math.abs(Number(a.a) || 0) || '') })).filter(a => QUOTE && QUOTE.REASON[a.k]),
+        adds: (Array.isArray(o.a) ? o.a : []).map(a => ({ k: a.k, r: a.r || '', a: String(Math.abs(Number(a.a) || 0) || ''), m: a.m ? String(a.m) : '' })).filter(a => QUOTE && QUOTE.REASON[a.k]),
         show: !!o.s, lang: o.l === 'ru' ? 'ru' : 'he' });
     } catch (_) { /* an old or broken code: start from the job's customer */ }
     return q;
@@ -1985,16 +1985,20 @@ function quoteState(j) {
   if (P) { q.product = P; q.volume = K.size || ''; if (P === 'system' && /תקן/.test(j.title || '')) q.sysType = 'standard'; }
   return q;
 }
-// the state as the engine reads it: a discount is a minus, the stand on a tile roof is the tile-roof stand
+// the state as the engine reads it: a discount is a minus, the stand on a tile roof is the tile-roof stand, the pipe
+// goes by its metres (the engine prices them)
+const digitsOf = v => Number(String(v == null ? '' : v).replace(/[^\d]/g, '')) || 0;
 function quoteQ(q) {
   const tile = /^tile/.test(q.roof || '');
   return { product: q.product, volume: q.volume, sysType: q.sysType, kolatType: q.kolatType, roof: q.roof === 'none' ? null : (q.roof || null),
     brands: q.product === 'super' ? ['chromagen'] : q.brands, base: q.base, show: q.show, name: q.name,
-    adds: q.adds.map(a => { const n = Number(String(a.a).replace(/[^\d]/g, '')) || 0, r = QUOTE.REASON[a.k] || {};
-      return { k: a.k, r: a.r, tile: a.k === 'stand' && tile, a: r.minus ? -n : n }; }) };
+    adds: q.adds.map(a => { const n = digitsOf(a.a), r = QUOTE.REASON[a.k] || {};
+      return Object.assign({ k: a.k, r: a.r, tile: a.k === 'stand' && tile, a: r.minus ? -n : n }, a.k === 'pipe' && digitsOf(a.m) ? { m: digitsOf(a.m) } : {}); }) };
 }
 const quoteCalc = (q, lang) => QE && QE.compute(quoteQ(q), lang || 'he');
-const quoteAddLabel = (a, q) => a.k === 'other' ? (String(a.r || '').trim() || 'תוספת לעבודה') : QUOTE.addLabel({ k: a.k, r: a.r, tile: a.k === 'stand' && /^tile/.test(q.roof || '') }, 'he');
+const quoteAddLabel = (a, q) => a.k === 'other' ? (String(a.r || '').trim() || 'תוספת לעבודה')
+  : a.k === 'pipe' && a.m ? `${QUOTE.REASON.pipe.he} ${a.m} מטר`
+  : QUOTE.addLabel({ k: a.k, r: a.r, tile: a.k === 'stand' && /^tile/.test(q.roof || '') }, 'he');
 // the job's title, in the words of the jobs list (ru.js turns them into Russian for Iliya)
 function quoteTitle(q, one) {
   const v = String(q.volume).replace('slim', '');
@@ -2004,7 +2008,7 @@ function quoteTitle(q, one) {
   return one ? `${t} – ${Q_BRAND[one.base]}` : t;
 }
 const quoteCode = q => 'q1:' + JSON.stringify({ p: q.product, v: String(q.volume), st: q.sysType, kt: q.kolatType, r: q.roof || '', b: q.brands, o: q.base,
-  a: quoteQ(q).adds.map(a => Object.assign({ k: a.k, a: a.a }, a.k === 'other' ? { r: a.r } : {})), s: q.show ? 1 : 0, l: q.lang });
+  a: quoteQ(q).adds.map(a => Object.assign({ k: a.k, a: a.a }, a.k === 'other' ? { r: a.r } : {}, a.m ? { m: a.m } : {})), s: q.show ? 1 : 0, l: q.lang });
 // what the job's notes keep of a quote: for us, in Hebrew
 function quoteSummary(q, c) {
   const extra = q.product === 'system' ? (q.kolatType === 'iron' ? 'קולט ברזל' : 'קולט נחושת') : /slim$/.test(q.volume) ? 'צר וארוך' : '';
@@ -2023,7 +2027,8 @@ function quoteSummary(q, c) {
 // what is on the screen into the state (before every re-render: a re-render would lose what was typed)
 function quoteRead(spec) {
   const q = spec.q, val = id => { const f = $('#' + id, inner); return f ? f.value : null; };
-  q.adds.forEach((a, i) => { const n = val('qa-a-' + i), r = val('qa-r-' + i); if (n != null) a.a = n.replace(/[^\d]/g, ''); if (r != null) a.r = r; });
+  q.adds.forEach((a, i) => { const n = val('qa-a-' + i), r = val('qa-r-' + i), mm = val('qa-m-' + i);
+    if (n != null) a.a = n.replace(/[^\d]/g, ''); if (r != null) a.r = r; if (mm != null) a.m = mm.replace(/[^\d]/g, ''); });
   const c = quoteCalc(q);
   (c ? c.all : []).forEach(b => {
     const v = val('qp-b-' + b.base);
@@ -2043,7 +2048,10 @@ function quoteTotals(spec) {
     if (t) t.textContent = `₪${fmtNum(b.price)}`;
     if (a) { a.hidden = !c.addSum; a.querySelector('b').textContent = `${c.addSum < 0 ? '−' : '+'}₪${fmtNum(Math.abs(c.addSum))}`; }
   });
+  spec.q.adds.forEach((x, i) => { const sum = $('#qa-s-' + i, inner); if (sum) sum.innerHTML = pipeSum(digitsOf(x.m)); });
 }
+// the pipe line's sum, under its name: the price a metre, and what the metres come to
+const pipeSum = metres => QE && QE.pipePrice ? `<span class="num">₪${fmtNum(QE.pipePrice)}</span> <span>למטר</span>${metres ? ` · <span>סה״כ</span> <b class="num">₪${fmtNum(metres * QE.pipePrice)}</b>` : ''}` : '';
 const quoteDirty = spec => !spec.saved && (spec.q.adds.length || Object.keys(spec.q.base).length || String(spec.q.note).trim() || (!spec.jobId && (String(spec.q.name).trim() || String(spec.q.phone).trim())));
 const canShareFiles = () => { try { return !!(navigator.canShare && navigator.canShare({ files: [new File(['%PDF'], 'x.pdf', { type: 'application/pdf' })] })); } catch (_) { return false; } };
 
@@ -2104,21 +2112,38 @@ ${edit ? `<div class="qp-edit"><label for="qp-b-${b.base}">מחיר לפני ה�
 <button type="button" class="wiz-chg" data-act="q-base" data-b="${b.base}">שינוי מחיר</button></div>`}
 </div>`;
     };
+    const tile = /^tile/.test(q.roof);
     const add = (a, n) => {
       const r = QUOTE.REASON[a.k] || {};
-      // the pipe: the site's price a metre, as a reminder (the amount is the whole pipe)
-      const hint = a.k === 'pipe' && c.pipe ? `<small class="qa-hint"><span>באתר</span> <span class="num">₪${fmtNum(c.pipe)}</span> <span>למטר</span></small>` : '';
+      // what the customer sees on the sheet whatever the switch says: the stand and the pipe
+      const seen = r.shown ? ' <span class="qa-tag">בהצעה</span>' : '';
+      const x = `<button type="button" class="qa-x" data-act="q-add-del" data-i="${n}" aria-label="הסרה">${ic('x', 'sm')}</button>`;
+      // the pipe goes by the metre, at the site's price a metre (an older line without metres keeps its amount)
+      if (a.k === 'pipe' && ((a.m || '') !== '' || a.a === '') && QE.pipePrice) {
+        return `<div class="qa">
+<div><b class="qa-r">${esc(QUOTE.REASON.pipe.he)}</b>${seen}<small class="qa-hint" id="qa-s-${n}">${pipeSum(digitsOf(a.m))}</small></div>
+<div class="qa-a qa-m"><input class="input num" id="qa-m-${n}" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" value="${esc(a.m)}" autocomplete="off" aria-label="מטרים"><span class="qa-cur" aria-hidden="true">מטר</span></div>
+${x}</div>`;
+      }
       return `<div class="qa${r.minus ? ' minus' : ''}">
-${a.k === 'other' ? `<input class="input qa-r" id="qa-r-${n}" dir="auto" value="${esc(a.r)}" maxlength="80" autocomplete="off" placeholder="על מה התוספת?">` : `<div><b class="qa-r">${esc(quoteAddLabel(a, q))}</b>${hint}</div>`}
+${a.k === 'other' ? `<input class="input qa-r" id="qa-r-${n}" dir="auto" value="${esc(a.r)}" maxlength="80" autocomplete="off" placeholder="על מה התוספת?">` : `<div><b class="qa-r">${esc(quoteAddLabel(a, q))}</b>${seen}</div>`}
 <div class="qa-a"><span class="qa-cur" aria-hidden="true">${r.minus ? '−₪' : '₪'}</span><input class="input num" id="qa-a-${n}" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" value="${esc(a.a)}" autocomplete="off" aria-label="סכום"></div>
-<button type="button" class="qa-x" data-act="q-add-del" data-i="${n}" aria-label="הסרה">${ic('x', 'sm')}</button>
-</div>`;
+${x}</div>`;
     };
+    const stand = c.stand || QE.standPrice(tile);
+    const chip = r => `<button type="button" class="chip" data-act="q-add" data-k="${r.k}">${ic(r.minus ? 'minus' : 'plus', 'sm')}${
+      r.k === 'other' ? 'משהו אחר'
+      : r.k === 'stand' ? `<span>${tile ? 'מעמד לגג רעפים' : esc(r.he)}</span>${stand ? ` <span class="num">₪${fmtNum(stand)}</span>` : ''}`
+      : r.k === 'pipe' ? `<span>${esc(r.he)}</span>${QE.pipePrice ? ` <span class="num">₪${fmtNum(QE.pipePrice)}</span> <span>למטר</span>` : ''}`
+      : esc(r.he)}</button>`;
     body = `<p class="wiz-q">המחיר</p>
 <div class="qp-list">${c.brands.map(brand).join('')}</div>
 <p class="wiz-sub">תוספות והנחות</p>
 <div class="qa-list">${q.adds.map(add).join('')}</div>
-<div class="qa-chips">${QUOTE.REASONS.map(r => `<button type="button" class="chip" data-act="q-add" data-k="${r.k}">${ic(r.minus ? 'minus' : 'plus', 'sm')}${r.k === 'other' ? 'משהו אחר' : esc(r.k === 'stand' && /^tile/.test(q.roof) ? 'מעמד לגג רעפים' : r.he)}</button>`).join('')}</div>
+<p class="qa-group">מופיעות בהצעה ללקוח</p>
+<div class="qa-chips">${QUOTE.REASONS.filter(r => r.shown).map(chip).join('')}</div>
+<p class="qa-group">נכללות במחיר, בלי פירוט</p>
+<div class="qa-chips">${QUOTE.REASONS.filter(r => !r.shown).map(chip).join('')}</div>
 <div class="field" style="margin-top:18px"><label for="q-note">הערות שלנו</label><textarea class="input" id="q-note" dir="auto" rows="3" maxlength="1000" placeholder="נשמרות בעבודה במערכת. בהצעה ללקוח הן לא מופיעות">${esc(q.note)}</textarea></div>
 <label class="switch"><input type="checkbox" id="q-show"${q.show ? ' checked' : ''}> להראות ללקוח את פירוט התוספות</label>`;
   } else if (step === 'who') {
@@ -2647,11 +2672,12 @@ const ACT = {
   'q-add': el => {
     const spec = S.stack[S.stack.length - 1], q = spec.q, k = el.dataset.k;
     quoteRead(spec);
-    // the stand comes with the site's price on this roof (₪350, ₪450 on a tile roof); every other amount is typed
-    const c = quoteCalc(q), n = q.adds.length;
-    q.adds.push({ k, r: '', a: k === 'stand' && c && c.stand ? String(c.stand) : '' });
+    // the stand comes with the site's price on this roof (₪379, ₪479 on a tile roof), the pipe asks for its metres
+    // (₪70 a metre, as on the site); every other amount is typed
+    const c = quoteCalc(q), n = q.adds.length, stand = c && (c.stand || QE.standPrice(/^tile/.test(q.roof)));
+    q.adds.push({ k, r: '', a: k === 'stand' && stand ? String(stand) : '', m: '' });
     spec.err = '';
-    spec.focus = k === 'other' ? 'qa-r-' + n : 'qa-a-' + n;
+    spec.focus = k === 'other' ? 'qa-r-' + n : k === 'pipe' && QE.pipePrice ? 'qa-m-' + n : 'qa-a-' + n;
     renderSheet(false);
   },
   'q-add-del': el => { const spec = S.stack[S.stack.length - 1]; quoteRead(spec); spec.q.adds.splice(Number(el.dataset.i), 1); renderSheet(false); },
@@ -2792,7 +2818,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && S.stack.length) { e.preventDefault(); closeSheet(); }
   // a quote's amounts: the keyboard's Enter ("Done" / "Go" on Android) closes the keyboard, it does not go on to the next
   // step while lines are still being added; in another price for a brand it is "אישור"
-  if (e.key === 'Enter' && S.stack.length && S.stack[S.stack.length - 1].type === 'quote' && /^(?:qa-a-|qa-r-|qp-b-)/.test(e.target.id || '')) {
+  if (e.key === 'Enter' && S.stack.length && S.stack[S.stack.length - 1].type === 'quote' && /^(?:qa-a-|qa-r-|qa-m-|qp-b-)/.test(e.target.id || '')) {
     e.preventDefault();
     if (/^qp-b-/.test(e.target.id)) ACT['q-base-done'](); else e.target.blur();
   }
@@ -2834,8 +2860,8 @@ document.addEventListener('input', e => {
     if (m && (whole || !bad)) m.textContent = bad;
   }
   // a quote: the prices follow what is typed in the step "המחיר"
-  if (spec.type === 'quote' && /^(?:qa-a-|qa-r-|qp-b-)/.test(e.target.id || '')) {
-    if (/^(?:qa-a-|qp-b-)/.test(e.target.id) && /[^\d]/.test(e.target.value)) e.target.value = e.target.value.replace(/[^\d]/g, '');
+  if (spec.type === 'quote' && /^(?:qa-a-|qa-r-|qa-m-|qp-b-)/.test(e.target.id || '')) {
+    if (/^(?:qa-a-|qa-m-|qp-b-)/.test(e.target.id) && /[^\d]/.test(e.target.value)) e.target.value = e.target.value.replace(/[^\d]/g, '');
     quoteRead(spec);
     quoteTotals(spec);
   }
@@ -2960,7 +2986,9 @@ const FORMS = {
     if (step === 'where' && !q.roof) return fail('בוחרים איפה מתקינים, או "לא ידוע עדיין"');
     if (step === 'where' && !quoteCalc(q).brands.length) return fail('בוחרים לפחות חברה אחת');
     if (step === 'price') {
-      if (q.adds.some(a => a.a === '')) return fail('חסר סכום באחת השורות. כותבים סכום, או מוחקים את השורה ב-X');
+      const metresLine = a => a.k === 'pipe' && QE.pipePrice && ((a.m || '') !== '' || a.a === '');
+      if (q.adds.some(a => metresLine(a) && !digitsOf(a.m))) return fail('חסרים המטרים של הצנרת. כותבים כמה מטר, או מוחקים את השורה ב-X');
+      if (q.adds.some(a => !metresLine(a) && a.a === '')) return fail('חסר סכום באחת השורות. כותבים סכום, או מוחקים את השורה ב-X');
       if (quoteCalc(q).brands.some(b => b.price <= 0)) return fail('ההנחה גדולה מהמחיר');
       spec.editBase = '';
     }

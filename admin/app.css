@@ -375,6 +375,10 @@ html.simple .app{padding-bottom:calc(108px + var(--safe-b))}
 .qa.minus .qa-cur,.qa.minus .qa-a .input{color:var(--ok)}
 .qa-x{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--surface);display:inline-flex;align-items:center;justify-content:center;color:var(--muted);padding:0}
 .qa-chips{display:flex;flex-wrap:wrap;gap:8px}
+.qa-group{font-size:14.5px;font-weight:800;color:var(--muted);margin:14px 0 7px}
+.qa-tag{display:inline-block;margin-inline-start:6px;padding:1px 8px;border-radius:999px;background:#E3F2E7;color:#14532D;font-size:12.5px;font-weight:800;vertical-align:2px;white-space:nowrap}
+.qa-a.qa-m{direction:inherit}
+.wiz .qa-a.qa-m .input{width:3.6em}
 .qa-chips .chip{font-size:15.5px;padding:9px 13px;min-height:42px}
 /* the preview: the customer's A4 sheet itself (translate="no"), shrunk to the width of the screen */
 .q-prev-wrap{position:relative;overflow:hidden;border-radius:10px;box-shadow:0 0 0 1px var(--line),0 8px 22px rgba(10,31,61,.16);margin:4px 0 16px;background:#FBF6EE;aspect-ratio:793/1122}

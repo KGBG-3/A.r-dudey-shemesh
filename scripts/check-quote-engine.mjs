@@ -76,9 +76,10 @@ if (quotes < 100) fail(`only ${quotes} quotes checked`);
   if (got.yardan !== 2500 + 1500) fail(`own price + additions: yardan ${got.yardan}, want 4000`);
   if (c.adds.length !== 4) fail(`additions kept: ${c.adds.length} (an empty amount and an unknown reason go, an amount without a reason stays)`);
   if (Q.addLabel({ k: 'other', r: '' }, 'he') !== 'תוספת לעבודה' || Q.addLabel({ k: 'stand', tile: true }, 'ru') !== 'Подставка для черепичной крыши') fail('addition labels');
-  if (c.stand !== 450) fail(`the tile-roof stand: ${c.stand}, want 450`);
+  // the stand's prices (Moshe 12.12.2026: ₪379, ₪479 on a tile roof, with VAT), as the site's EXTRAS say them
+  if (c.stand !== 479) fail(`the tile-roof stand: ${c.stand}, want 479`);
   const sys = E.compute({ product: 'system', volume: '150', sysType: 'regular', kolatType: 'copper', roof: 'flat', adds: [] }, 'he');
-  if (sys.stand !== 350 || sys.pipe !== 70) fail(`system extras: stand ${sys.stand}, pipe ${sys.pipe}`);
+  if (sys.stand !== 379 || sys.pipe !== 70) fail(`system extras: stand ${sys.stand}, pipe ${sys.pipe}`);
   const sup = E.compute({ product: 'super', volume: '150', roof: 'tile-out', brands: BRANDS, adds: [] }, 'he');
   if (sup.brands.length !== 1 || sup.brands[0].base !== 'chromagen' || sup.brands[0].price !== L.SUPER_PRICE + tileAdd('super')) fail('Super: Chromagen only, with its tile roof');
   if (E.compute({ product: 'solar', volume: '999' }, 'he') !== null) fail('a size the site does not sell must give no quote');
@@ -111,6 +112,22 @@ if (quotes < 100) fail(`only ${quotes} quotes checked`);
       if (html.includes('התקנה על גג רעפים') || (roofRu && roofRu !== 'התקנה על גג רעפים' && html.includes(roofRu))) fail(`sheet: tile roof line among the extras (${p} ${v}, roof ${roof}, ${lang})`);
       if (p === 'system' && !html.includes(lang === 'ru' ? pipeRu : pipeHe)) fail(`sheet: the pipe line is missing among the extras (${p}, ${lang})`);
     }
+  }
+  // the stand and the pipe (by the metre) are on the sheet whenever they are added; the other additions only with the breakdown
+  if (!(E.standPrice(false) > 0 && E.standPrice(true) > E.standPrice(false) && E.pipePrice > 0)) fail(`stand / pipe prices from EXTRAS: ${E.standPrice(false)} / ${E.standPrice(true)} / ${E.pipePrice}`);
+  for (const lang of ['he', 'ru']) {
+    const qs = { product: 'system', volume: '150', sysType: 'regular', kolatType: 'copper', roof: 'tile-in', brands: ['chromagen'], name: '', show: false,
+      adds: [{ k: 'stand', a: E.standPrice(true), tile: true }, { k: 'pipe', m: 6, a: 0 }, { k: 'move', a: 500 }] };
+    const cs = E.compute(qs, lang);
+    if (cs.addSum !== E.standPrice(true) + 6 * E.pipePrice + 500) fail(`pipe by the metre: additions ${cs.addSum}`);
+    if (cs.brands[0].price !== cs.brands[0].site + cs.addSum) fail('pipe by the metre: the price');
+    const text = E.sheetHTML(cs, qs).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+    const pipeLine = lang === 'ru' ? `· 6 м × ₪${E.pipePrice}` : `· 6 מטר × ₪${E.pipePrice}`;
+    if (!text.includes(pipeLine) || !text.includes(`₪${L.qn(6 * E.pipePrice)}`)) fail(`sheet: the pipe line by the metre (${lang})`);
+    if (!text.includes(`₪${L.qn(E.standPrice(true))}`)) fail(`sheet: the stand line (${lang})`);
+    if (text.includes(lang === 'ru' ? 'Перенос бойлера' : 'העברת הדוד')) fail(`sheet: an addition shown without the breakdown (${lang})`);
+    if (!E.sheetHTML(cs, Object.assign({}, qs, { show: true })).includes(lang === 'ru' ? 'Перенос бойлера' : 'העברת הדוד')) fail(`sheet: the breakdown without the move (${lang})`);
+    if (lang === 'ru' && /[א-ת]/.test(text.replace(/א\.ר|דודי|שמש/g, ''))) fail('sheet: Hebrew left with the stand and pipe lines');
   }
   // the roof line too, on every roof (the site's model keeps the roof in Hebrew)
   for (const roof of E.roofs('solar')) {

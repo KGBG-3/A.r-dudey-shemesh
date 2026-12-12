@@ -101,6 +101,17 @@ if (quotes < 100) fail(`only ${quotes} quotes checked`);
   const ru = E.sheetHTML(E.compute(Object.assign({}, q, { brands: ['chromagen'] }), 'ru'), Object.assign({}, q, { show: true, brands: ['chromagen'] }));
   if (ru.indexOf('lang="ru"') < 0 || ru.indexOf('Перенос бойлера') < 0) fail('sheet: the Russian sheet');
   if (/[א-ת]/.test(ru.replace(/<[^>]+>/g, '').replace(/משפחת|לוי|א\.ר|דודי|שמש/g, ''))) fail('sheet: Hebrew left in the Russian sheet');
+  // no tile roof line under "תוספות לפי הצורך", whatever the roof (Moshe 12.12.2026), and the system's stand and pipe lines stay
+  L.__lang('ru'); const roofRu = L.qt('התקנה על גג רעפים'), pipeRu = L.t(L.EXTRAS.system[0]).split(' – ')[0]; L.__lang('he');
+  const pipeHe = L.EXTRAS.system[0].split(' – ')[0];
+  for (const [p, v, roof] of [['kolat_copper', 'small', null], ['solar', '150', null], ['system', '150', null], ['system', '150', 'flat'], ['electric', '120', null]]) {
+    for (const lang of ['he', 'ru']) {
+      const qx = { product: p, volume: v, sysType: 'regular', kolatType: 'copper', roof, brands: BRANDS, adds: [], show: false, name: '' };
+      const html = E.sheetHTML(E.compute(qx, lang), qx);
+      if (html.includes('התקנה על גג רעפים') || (roofRu && roofRu !== 'התקנה על גג רעפים' && html.includes(roofRu))) fail(`sheet: tile roof line among the extras (${p} ${v}, roof ${roof}, ${lang})`);
+      if (p === 'system' && !html.includes(lang === 'ru' ? pipeRu : pipeHe)) fail(`sheet: the pipe line is missing among the extras (${p}, ${lang})`);
+    }
+  }
   // the roof line too, on every roof (the site's model keeps the roof in Hebrew)
   for (const roof of E.roofs('solar')) {
     const qr = { product: 'solar', volume: '150', roof, brands: BRANDS, adds: [], show: false, name: '' };

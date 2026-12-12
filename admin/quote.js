@@ -286,7 +286,8 @@ function engine(L, loadedAt) {
 ${shown.map(a => `<div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-size:15.5px"><span style="font-weight:700;color:${INK}">${esc(addLabel(a, lang))}</span><b style="font-weight:800;color:${a.amount < 0 ? '#15803D' : '#9A3412'};white-space:nowrap" dir="ltr">${a.amount < 0 ? '−' : '+'}₪${L.qn(Math.abs(a.amount))}</b></div>`).join('')}
 <div style="font-size:13px;font-weight:600;color:${MUTED}">${word('addsNote', lang)}</div>
 </div>` : '';
-      // the site's "תוספות לפי הצורך": without a line that the quote already prices as an addition
+      // the site's "תוספות לפי הצורך": without a line that the quote already prices as an addition, and never the tile
+      // roof line (Moshe 12.12.2026: he prices the roof in the quote himself, and the line read as a second charge)
       const has = k => c.adds.some(a => a.k === k);
       const extras = (m.extras || []).filter(x => !((x.indexOf('מעמד') === 0 && has('stand')) || (x.indexOf('צנרת') !== -1 && has('pipe'))));
       const items = L.qSheetList(m, n === 1 ? L.qIncludesFor(m, c.brands[0]) : L.qIncludesShared(m));
@@ -296,7 +297,7 @@ ${L.qHotCold(10)}
 <div>${heading}${cards}${factsHTML}</div>
 ${addsHTML}
 ${L.qSheetIncludes(L.qt(n === 1 ? 'מה כלול במחיר' : 'מה כלול בכל אחת מההצעות'), items)}
-${L.qSheetBottom(Object.assign({}, m, { extras }), !m.spec.roof)}
+${L.qSheetBottom(Object.assign({}, m, { extras }), false)}
 </div>
 ${L.qSheetFooter()}`);
     } finally { L.__lang('he'); }

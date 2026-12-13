@@ -140,6 +140,7 @@ Moshe and Iliya's jobs calendar replaced the Google Calendar "עבודות דו�
 - RTL: `align-items: flex-end` aligns LEFT. Use `flex-start` to align right. For left-image / right-text layouts use `row`, not `row-reverse`.
 - A CSS property that seems to do nothing is usually overridden by a duplicate selector later in the file. `index.html` has three `<style>` blocks; grep the whole file for the selector.
 - `fadeUp` on `.hero > *` sets `transform: translateY(0)`, which overrides `transform: translateX(-50%)` on absolutely positioned children. Fix with `animation: none !important` on those elements.
+- No `box-shadow` (or any other shadow) on the quote sheet (`#ardudim-quote-js` and the admin's `admin/quote.js`): Safari makes the PDF by drawing the sheet into a canvas, and there a box-shadow came out as a square block beside the box, without its blur (Moshe's iPhone, 13.12.2026; Chromium draws it right, so a headless check does not show it). A ring around a box is `qRing(px, color, radius)` inside the box, which is `position:relative`; the featured card's navy ring and amber block are `qFeatured(rtl)`, and its container is `position:relative;z-index:0` so the block (`z-index:-1`) is drawn over the page and under the card; the logo's shadow is four faint layers of its shape. `check-quote-engine.mjs` fails on a shadow there.
 
 ## Workflow
 - Build new sections as a standalone test file first (e.g. `hero-test.html`), then integrate into `index.html`. Don't commit test files.

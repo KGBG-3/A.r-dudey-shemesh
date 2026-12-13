@@ -7176,7 +7176,8 @@ function qSheetBottom(m, withRoof) {
   const title = `<div style="${Q_DISPLAY}font-size:18px;color:${Q_NAVY};white-space:nowrap">${qt('תשלום נוח')}</div>`;
   const extras = qExtras(m, withRoof);
   if (!extras.length) {
-    return `<div data-bottom style="padding:14px 20px;background:#fff;border-radius:18px;box-shadow:0 0 0 1.5px ${Q_HAIR};display:flex;align-items:center;justify-content:space-between;gap:14px">
+    // one line; in Russian the credit badge goes to a second line when the line is too long (it was cut at the edge)
+    return `<div data-bottom style="padding:14px 20px;background:#fff;border-radius:18px;box-shadow:0 0 0 1.5px ${Q_HAIR};display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 14px">
 <div style="display:flex;align-items:center;gap:12px">${title}<div style="display:flex;gap:6px">${chips}</div></div>${credit(false)}</div>`;
   }
   const rows = extras.map(e => `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px">

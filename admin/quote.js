@@ -9,6 +9,8 @@
    What the admin adds on top of the site's quote: the brands to show (one, two or all three), the roof, the price
    changes (an addition or a discount with its reason, or another base price for a brand), the customer's name, and a
    breakdown of the additions that shows on the sheet only when asked for.
+   One quote is not the calculator's: the flange (FLANGE below, 13.12.2026), whose prices and words live here and whose
+   sheet the site's pieces draw with its own title and words.
    Plain JS, no build step. Also runs in Node (no DOM) for the check script: everything but the PDF works there. */
 (function (root) {
 'use strict';
@@ -127,10 +129,23 @@ function statementEnd(src, i) {
 function lift(html) {
   const code = NEEDED.map(n => declaration(html, n).replace(/^(?:const|let) /, 'var ')).join('\n\n');
   // the logo, from admin/; the language of the sheet is set from outside before each use
+  // A quote of the admin's own (the flange, below) is drawn by the same pieces of the sheet, with its own title and
+  // sub-title in the mast and the few words of the sheet that differ (the chips, the warranty's label): __withOwn sets
+  // them while the piece is drawn. Without it every piece is the site's own.
   const make = new Function(`${code}
 ;Q_LOGO = ${JSON.stringify(LOGO)};
 function __lang(l) { currentLang = l === 'ru' ? 'ru' : 'he'; }
-return { ${NEEDED.concat(...Object.values(ALSO)).join(', ')}, __lang };`);
+var __own = null;
+(function () {
+  var title = qTitle, sub = qSub, tr = qTr, tt = t;
+  var word = function (he) { return __own && __own.words && Object.prototype.hasOwnProperty.call(__own.words, he); };
+  qTitle = function (m, lang) { return __own ? __own.title : title(m, lang); };
+  qSub = function (m, lang) { return __own ? __own.sub : sub(m, lang); };
+  qTr = function (he, lang) { return word(he) ? __own.words[he] : tr(he, lang); };
+  t = function (he) { return word(he) ? __own.words[he] : tt(he); };
+})();
+function __withOwn(own, draw) { var was = __own; __own = own; try { return draw(); } finally { __own = was; } }
+return { ${NEEDED.concat(...Object.values(ALSO)).join(', ')}, __lang, __withOwn };`);
   return make();
 }
 
@@ -155,6 +170,54 @@ const REASONS = [
   { k: 'other', he: 'אחר', ru: '' },
 ];
 const REASON = Object.fromEntries(REASONS.map(r => [r.k, r]));
+
+// ---------------------------------------------------------------- the flange (החלפת פלאנץ׳, Moshe 13.12.2026)
+// Not one of the calculator's products, so its prices and words live here; the site's sheet draws it (its mast with this
+// title, sub-title and chips, its cards with "אחריות על העבודה" in place of the manufacturer's warranty, what is
+// included, the payment and the footer). Two kinds, each a card like a brand's: the regular flange and Chromagen's.
+// The prices include VAT; guf-himum.html says "החל מ-₪650" for this job: change them together.
+const FLANGE = {
+  kinds: {
+    regular: { price: 650, label: 'רגיל', color: '#0A1F3D',
+      name: { he: 'פלאנץ׳ רגיל', ru: 'Обычный фланец' }, short: { he: 'רגיל', ru: 'обычный' },
+      pos: { he: 'פתרון טוב למי שמחפש מחיר נגיש', ru: 'Хорошее решение по доступной цене' } },
+    chromagen: { price: 750, label: 'כרומגן', color: '#DC2626',
+      name: { he: 'פלאנץ׳ כרומגן', ru: 'Фланец Chromagen' }, short: { he: 'כרומגן', ru: 'Chromagen' },
+      pos: { he: 'למי שרוצה ראש שקט לשנים', ru: 'Для тех, кто хочет спокойствия на годы' } },
+  },
+  tile: 100, // a boiler on a tile roof: Iliya chooses the roof, and the price of each kind goes up by this
+  title: { he: 'החלפת פלאנץ׳', ru: 'Замена фланца' },
+  sub: { he: 'גוף חימום וטרמוסטט חדשים, וניקוי אבנית מהדוד', ru: 'Новые ТЭН и термостат, чистка от накипи' },
+  // what both kinds include (Moshe's list)
+  includes: [
+    { he: 'פלאנץ׳ חדש', ru: 'Новый фланец' },
+    { he: 'גוף חימום חדש', ru: 'Новый ТЭН' },
+    { he: 'טרמוסטט חדש', ru: 'Новый термостат' },
+    { he: 'ניקוי כל האבנית מהדוד', ru: 'Чистка бойлера от всей накипи' },
+    { he: 'בדיקת נזילות', ru: 'Проверка на протечки' },
+    { he: 'בדיקת חשמל', ru: 'Проверка электрики' },
+  ],
+  // what Chromagen's adds, from what the site says of Chromagen (chromagen.html, "למה כרומגן?"); on the sheet when it is offered
+  plus: {
+    title: { he: 'היתרונות של פלאנץ׳ כרומגן', ru: 'Преимущества фланца Chromagen' },
+    items: [
+      { he: 'פלאנץ׳ מקורי של כרומגן', ru: 'Оригинальный фланец Chromagen' },
+      { he: 'חומרים איכותיים', ru: 'Качественные материалы' },
+      { he: 'אורך חיים ארוך', ru: 'Долгий срок службы' },
+      { he: 'מותג מוביל בישראל', ru: 'Ведущий бренд в Израиле' },
+    ],
+  },
+  // the words of the site's sheet that differ for this job: the mast's chips (as in the repair quotes) and the warranty
+  words: {
+    he: { 'כולל התקנה': 'כולל עבודה', 'כולל פינוי': 'כולל מע״מ', 'אחריות יצרן': 'אחריות' },
+    ru: { 'כולל התקנה': 'Работа включена', 'כולל פינוי': 'НДС включён', 'אחריות יצרן': 'Гарантия' },
+  },
+  warranty: { he: 'על העבודה', ru: 'на работу' },
+  where: { he: 'מיקום הדוד', ru: 'Расположение бойлера' },
+  // the additions that fit this job (no stand, pipe, moving or second boiler)
+  reasons: ['hard', 'filter', 'mixer', 'reducer', 'discount', 'other'],
+};
+const isFlange = q => !!q && q.product === 'flange';
 // the strings of the parts the admin adds to the sheet
 const WORDS = {
   to: { he: 'לכבוד', ru: 'Для' },
@@ -190,6 +253,7 @@ function engine(L, loadedAt) {
   E.spec = q => {
     if (!q || !q.product) return null;
     const p = q.product;
+    if (p === 'flange') return { product: p, roof: ROOFS.includes(q.roof) ? q.roof : null }; // no size; any roof, or inside
     const base = L.qValidBase(p, q.volume, q.sysType === 'standard' ? 'standard' : 'regular', q.kolatType === 'iron' ? 'iron' : 'copper');
     if (!base) return null;
     const roofs = ['electric', 'boiler'].includes(p) ? ROOFS : ROOFS.filter(r => r !== 'indoor');
@@ -206,7 +270,8 @@ function engine(L, loadedAt) {
   };
   E.sizeLabel = v => L.Q_SIZE_LABEL[v] || String(v).replace('slim', '');
   E.hint = v => L.VOL_HINTS[v] || '';
-  E.roofs = product => ['electric', 'boiler'].includes(product) ? ['indoor', 'flat', 'tile-in', 'tile-out'] : ['flat', 'tile-in', 'tile-out'];
+  E.roofs = product => ['electric', 'boiler', 'flange'].includes(product) ? ['indoor', 'flat', 'tile-in', 'tile-out'] : ['flat', 'tile-in', 'tile-out'];
+  E.FLANGE = FLANGE;
 
   // the site's prices for the additions the customer sees: the stand (₪379, ₪479 on a tile roof) and the pipe a metre
   const priceIn = x => { const f = /₪([\d,]+)/.exec(x || ''); return f ? whole(f[1].replace(/,/g, '')) : null; };
@@ -216,16 +281,18 @@ function engine(L, loadedAt) {
   // The quote: the site's model for the product and roof, the brands that were chosen, each with its price:
   // the site's price (with the roof), or the price typed for it, plus every addition and discount.
   // The pipe by the metre costs its metres times the site's price a metre (an older line kept only its amount).
+  const additions = q => (q.adds || []).filter(a => REASON[a.k]).map(a => {
+    const metres = a.k === 'pipe' ? whole(a.m) : null;
+    return metres && E.pipePrice ? Object.assign({}, a, { m: metres, pp: E.pipePrice, amount: metres * E.pipePrice }) : Object.assign({}, a, { amount: whole(a.a) });
+  }).filter(a => a.amount);
   E.compute = (q, lang) => {
+    if (isFlange(q)) return flange(q, lang);
     L.__lang(lang);
     const spec = E.spec(q);
     const m = spec && L.qModel(spec);
     L.__lang('he');
     if (!m) return null;
-    const adds = (q.adds || []).filter(a => REASON[a.k]).map(a => {
-      const metres = a.k === 'pipe' ? whole(a.m) : null;
-      return metres && E.pipePrice ? Object.assign({}, a, { m: metres, pp: E.pipePrice, amount: metres * E.pipePrice }) : Object.assign({}, a, { amount: whole(a.a) });
-    }).filter(a => a.amount);
+    const adds = additions(q);
     const addSum = adds.reduce((s, a) => s + a.amount, 0);
     const want = Array.isArray(q.brands) && q.brands.length ? q.brands : BRANDS;
     const all = m.brands.map(b => {
@@ -239,8 +306,27 @@ function engine(L, loadedAt) {
     const pipe = money(/צנרת.*?₪([\d,]+) למטר/, m.extras);
     return { spec, m: Object.assign({}, m, { brands }), all, brands, adds, addSum, stand, pipe, lang: lang === 'ru' ? 'ru' : 'he' };
   };
+  // The flange: each kind is a card like a brand's (its name and line in the sheet's language, and `label`, its name in
+  // the admin); its price is the kind's, ₪100 more on a tile roof, or the price typed for it, plus the additions.
+  function flange(q, lang) {
+    const l = lang === 'ru' ? 'ru' : 'he', spec = E.spec(q);
+    const adds = additions(q), addSum = adds.reduce((s, a) => s + a.amount, 0);
+    const tile = /^tile/.test(spec.roof || '') ? FLANGE.tile : 0;
+    const all = Object.keys(FLANGE.kinds).map(k => {
+      const f = FLANGE.kinds[k], own = q.base ? whole(q.base[k]) : null;
+      return { base: k, label: f.label, name: f.name[l], short: f.short[l], pos: f.pos[l], color: f.color, warranty: FLANGE.warranty[l],
+        featured: false, site: f.price + tile, own, price: (own != null ? own : f.price + tile) + addSum };
+    });
+    const want = (Array.isArray(q.brands) ? q.brands : []).filter(k => FLANGE.kinds[k]);
+    const brands = all.filter(b => want.includes(b.base));
+    const m = { product: 'flange', flange: true, spec, roofLabel: '', extras: [], tileAdd: FLANGE.tile, brands };
+    return { spec, m, all, brands, adds, addSum, stand: null, pipe: null, lang: l };
+  }
 
-  E.title = (c, lang) => { L.__lang(lang); try { return L.qTitle(c.m, lang === 'ru' ? 'ru' : 'he'); } finally { L.__lang('he'); } };
+  E.title = (c, lang) => {
+    if (c.m.flange) return FLANGE.title[lang === 'ru' ? 'ru' : 'he'];
+    L.__lang(lang); try { return L.qTitle(c.m, lang === 'ru' ? 'ru' : 'he'); } finally { L.__lang('he'); }
+  };
   // the roof in words: the site's model keeps getRoofLabel()'s Hebrew, which the site translates on the page itself
   const ROOF_HE = { flat: 'גג שטוח', 'tile-in': 'גג רעפים — בתוך הרעפים', 'tile-out': 'גג רעפים — מחוץ לרעפים', indoor: 'בתוך הבית' };
   E.roofLabel = (roof, lang) => {
@@ -249,15 +335,21 @@ function engine(L, loadedAt) {
   E.fileName = (c, q) => {
     L.__lang(c.lang);
     try {
-      const one = c.brands.length === 1 ? ' - ' + L.t(c.brands[0].name) : '';
+      const fl = c.m.flange, b = c.brands.length === 1 ? c.brands[0] : null;
+      const one = b ? ' - ' + (fl ? b.short : L.t(b.name)) : '';
       const to = String(q.name || '').trim() ? ' - ' + String(q.name).trim() : '';
-      return `${L.qt('הצעת מחיר')} - ${L.qTitle(c.m)}${one}${to} - ${L.t('א.ר דודי שמש')}`.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim();
+      // the flange's name is written without its geresh (פלאנץ), like any punctuation a phone may change in a file's name
+      const title = fl ? FLANGE.title[c.lang].replace(/׳/g, '') : L.qTitle(c.m);
+      return `${L.qt('הצעת מחיר')} - ${title}${one}${to} - ${L.t('א.ר דודי שמש')}`.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim();
     } finally { L.__lang('he'); }
   };
 
   // ---- the A4 sheet: the site's own pieces (#ardudim-quote-js), put together for this quote
   E.sheetHTML = (c, q) => {
-    const lang = c.lang, rtl = lang !== 'ru', m = c.m, n = c.brands.length;
+    const lang = c.lang, rtl = lang !== 'ru', m = c.m, n = c.brands.length, fl = !!m.flange;
+    // the flange is drawn by the site's pieces with its own title, sub-title and words (see lift)
+    const own = fl ? { title: FLANGE.title[lang], sub: FLANGE.sub[lang], words: FLANGE.words[lang] } : null;
+    const draw = f => own ? L.__withOwn(own, f) : f();
     L.__lang(lang);
     try {
       const D = L.Q_DISPLAY, NAVY = L.Q_NAVY, MUTED = L.Q_MUTED, HAIR = L.Q_HAIR, INK = L.Q_INK;
@@ -274,23 +366,23 @@ function engine(L, loadedAt) {
         const shadow = `0 0 0 3px ${NAVY}, ${rtl ? -8 : 8}px 8px 0 3px ${L.Q_AMBER}`;
         cards = `<div data-card style="position:relative;display:flex;margin-top:26px;background:#fff;border-radius:20px;box-shadow:${shadow}">
 <div style="width:250px;flex-shrink:0;box-sizing:border-box;background:${b.color};border-radius:${rtl ? '0 20px 20px 0' : '20px 0 0 20px'};padding:24px 24px;display:flex;flex-direction:column;justify-content:center;gap:8px;color:#fff">
-<div style="${D}font-size:40px;line-height:1.05">${L.t(b.name)}</div>
+<div style="${D}font-size:${fl ? 34 : 40}px;line-height:1.05">${L.t(b.name)}</div>
 <div style="font-size:15px;font-weight:600;line-height:1.4">${L.t(b.pos)}</div>
 </div>
 <div style="flex-grow:1;display:flex;align-items:center;justify-content:space-evenly;gap:12px;padding:20px 16px">
 <div style="display:flex;flex-direction:column;align-items:center">${L.qSheetPrice(b, true)}</div>
 <div style="align-self:stretch;border-${rtl ? 'right' : 'left'}:2px dashed #E9E1D4"></div>
-<div style="display:flex;align-items:center;gap:10px">${L.qSheetWarranty(b, 18)}</div>
+<div style="display:flex;align-items:center;gap:10px">${draw(() => L.qSheetWarranty(b, 18))}</div>
 </div>
 </div>`;
       } else {
-        cards = `<div data-cards style="display:grid;grid-template-columns:repeat(${n},minmax(0,1fr));gap:16px;margin-top:26px">${c.brands.map(b => L.qSheetCard(b, rtl)).join('')}</div>`;
+        cards = `<div data-cards style="display:grid;grid-template-columns:repeat(${n},minmax(0,1fr));gap:16px;margin-top:26px">${c.brands.map(b => draw(() => L.qSheetCard(b, rtl))).join('')}</div>`;
       }
       // what the price is for: the system's type and the roof (an unknown roof stays a line in "תוספות לפי הצורך")
       const facts = [];
       if (m.product === 'system') facts.push([L.qt('סוג מערכת'), L.qSystemFact(m)]);
       if (m.product === 'super') facts.push([L.qt('סוג מערכת'), 'Super · ' + L.qt(L.superConfigLabel(m.spec.roof ? (m.spec.roof.indexOf('tile') === 0 ? 'tile' : m.spec.roof) : null))]);
-      if (m.spec.roof) facts.push([L.qt('גג'), L.qt(ROOF_HE[m.spec.roof] || m.roofLabel)]);
+      if (m.spec.roof) facts.push([fl ? FLANGE.where[lang] : L.qt('גג'), L.qt(ROOF_HE[m.spec.roof] || m.roofLabel)]);
       const factsHTML = facts.length ? `<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:${n === 1 ? 20 : 18}px">${facts.map(([k, v]) => `<div style="display:flex;align-items:baseline;gap:6px;padding:7px 14px;border-radius:12px;background:#fff;box-shadow:0 0 0 1.5px ${HAIR};font-size:15px"><span style="font-weight:700;color:${MUTED}">${k}:</span><span style="font-weight:800;color:${INK}">${v}</span></div>`).join('')}</div>` : '';
       // the additions on the sheet: the stand and the pipe whenever they are in the quote, the others only when the
       // breakdown was asked for (the price on the cards includes them all)
@@ -307,13 +399,23 @@ ${shown.map(a => `<div style="display:flex;align-items:baseline;justify-content:
       // roof line (Moshe 12.12.2026: he prices the roof in the quote himself, and the line read as a second charge)
       const has = k => c.adds.some(a => a.k === k);
       const extras = (m.extras || []).filter(x => !((x.indexOf('מעמד') === 0 && has('stand')) || (x.indexOf('צנרת') !== -1 && has('pipe'))));
-      const items = L.qSheetList(m, n === 1 ? L.qIncludesFor(m, c.brands[0]) : L.qIncludesShared(m));
-      return L.qSheetWrap(`${L.qSheetMast(m, rtl)}
+      const items = fl ? FLANGE.includes.map(x => x[lang]) : L.qSheetList(m, n === 1 ? L.qIncludesFor(m, c.brands[0]) : L.qIncludesShared(m));
+      // the flange: what Chromagen's adds, when it is offered (in its colour, like its card)
+      const red = (FLANGE.kinds.chromagen || {}).color;
+      const plusHTML = fl && c.brands.some(b => b.base === 'chromagen') ? `<div data-plus style="padding:14px 22px 16px;background:#fff;border-radius:20px;box-shadow:0 0 0 1.5px ${HAIR};display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;align-items:center;gap:10px">
+<span style="display:flex;width:30px;height:30px;align-items:center;justify-content:center;border-radius:9px;background:${red}">${L.qIcon('star', { size: 16, color: '#fff', fill: true })}</span>
+<div style="${D}font-size:20px;color:${NAVY}">${FLANGE.plus.title[lang]}</div>
+</div>
+<ul style="list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px;row-gap:8px">${FLANGE.plus.items.map(x => `<li style="display:flex;align-items:center;gap:10px;margin:0;padding:0"><span style="display:flex;flex-shrink:0;width:22px;height:22px;align-items:center;justify-content:center;border-radius:50%;background:#FEE2E2">${L.qIcon('check', { size: 13, color: red, width: 3 })}</span><span style="font-size:16px;font-weight:600;color:${INK}">${x[lang]}</span></li>`).join('')}</ul>
+</div>` : '';
+      return L.qSheetWrap(`${draw(() => L.qSheetMast(m, rtl))}
 ${L.qHotCold(10)}
 <div data-main style="flex-grow:1;min-height:0;display:flex;flex-direction:column;justify-content:space-between;gap:18px;padding:20px 48px 20px">
 <div>${heading}${cards}${factsHTML}</div>
 ${addsHTML}
 ${L.qSheetIncludes(L.qt(n === 1 ? 'מה כלול במחיר' : 'מה כלול בכל אחת מההצעות'), items)}
+${plusHTML}
 ${L.qSheetBottom(Object.assign({}, m, { extras }), false)}
 </div>
 ${L.qSheetFooter()}`);
@@ -377,5 +479,5 @@ function load() {
   return loading;
 }
 
-root.ArdudimQuote = { load, fromHtml: html => engine(lift(html), Date.now()), REASONS, REASON, addLabel, declaration };
+root.ArdudimQuote = { load, fromHtml: html => engine(lift(html), Date.now()), REASONS, REASON, FLANGE, addLabel, declaration };
 })(typeof window !== 'undefined' ? window : globalThis);

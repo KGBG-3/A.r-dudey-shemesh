@@ -9,6 +9,8 @@
 //   • additions, discounts, a brand's own price and the brands chosen add up as the admin shows them;
 //   • the sheet is built, in Hebrew and in Russian, with the prices, the customer's name (escaped) and the breakdown only
 //     when it was asked for.
+//   • the flange (its own prices in admin/quote.js) is drawn by the site's sheet with its own title and words, and the
+//     site's quotes keep theirs.
 // Node 18+, nothing installed. Run from anywhere: node scripts/check-quote-engine.mjs
 // .github/workflows/quote-check.yml runs it on every push and pull request that touches index.html or the quote files.
 import fs from 'node:fs';
@@ -33,6 +35,7 @@ try {
 }
 const L = E.L;
 const BRANDS = ['chromagen', 'amisragaz', 'yardan'];
+const REASON_KEYS = new Set(Q.REASONS.map(r => r.k));
 
 // ---- every product the calculator sells, at every size and roof: the prices are PRICES' (+ the tile roof)
 const tileAdd = (p, std) => L.ROOF_SURCHARGE.tile_inside + (L.TILE_STAND_ADD[p === 'system' && std ? 'system_std' : p] || 0);
@@ -138,8 +141,50 @@ if (quotes < 100) fail(`only ${quotes} quotes checked`);
 }
 for (const r of Q.REASONS) if (!r.he || (r.k !== 'other' && !r.ru)) fail(`reason ${r.k}: no Hebrew or Russian`);
 
+// ---- the flange (Moshe 13.12.2026): its own prices in quote.js (regular ₪650, Chromagen's ₪750, ₪100 more on a tile
+// roof), drawn by the site's sheet with its own title, sub-title, chips and warranty label
+let flanges = 0;
+{
+  const F = Q.FLANGE, kinds = Object.keys(F.kinds);
+  if (kinds.join() !== 'regular,chromagen' || F.kinds.regular.price !== 650 || F.kinds.chromagen.price !== 750 || F.tile !== 100) fail('flange: the prices are not 650 / 750, +100 on a tile roof');
+  if (E.sizes('flange').length || !E.spec({ product: 'flange' }) || E.roofs('flange').join() !== 'indoor,flat,tile-in,tile-out') fail('flange: no size, every roof and indoors');
+  // the words of the site's sheet that the flange replaces: they must still be there, or the replacement does nothing
+  const site = { he: ['כולל התקנה', 'כולל פינוי', 'אחריות יצרן'], ru: ['Установка включена', 'Вывоз старого включён', 'Гарантия производителя'] };
+  const own = { he: ['כולל עבודה', 'כולל חלקים', 'כולל מע״מ'], ru: ['Работа включена', 'Детали включены', 'НДС включён'] };
+  const text = h => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  for (const lang of ['he', 'ru']) {
+    for (const roof of [null].concat(E.roofs('flange'))) {
+      for (const brands of [kinds, ['regular'], ['chromagen']]) {
+        const q = { product: 'flange', volume: '', roof, brands, adds: [{ k: 'hard', a: 200 }], show: false, name: '' };
+        const c = E.compute(q, lang), where = `flange ${brands} roof=${roof} ${lang}`;
+        if (!c || c.brands.map(b => b.base).join() !== brands.join()) { fail(`${where}: the kinds chosen`); continue; }
+        flanges++;
+        for (const b of c.brands) {
+          const want = F.kinds[b.base].price + (roof && roof.indexOf('tile') === 0 ? F.tile : 0);
+          if (b.site !== want || b.price !== want + 200) fail(`${where} ${b.base}: ${b.site} / ${b.price}, want ${want} / ${want + 200}`);
+        }
+        const t = text(E.sheetHTML(c, q));
+        for (const w of [F.title[lang], F.sub[lang], F.warranty[lang]].concat(own[lang], F.includes.map(x => x[lang]))) if (!t.includes(w)) fail(`${where}: the sheet has no "${w}"`);
+        for (const w of site[lang]) if (t.includes(w)) fail(`${where}: the sheet still says "${w}"`);
+        for (const b of c.brands) if (!t.includes(L.qn(b.price))) fail(`${where}: no price ${b.price} on the sheet`);
+        if (t.includes(F.plus.title[lang]) !== brands.includes('chromagen')) fail(`${where}: Chromagen's advantages ${brands.includes('chromagen') ? 'missing' : 'shown without it'}`);
+        if (lang === 'ru' && /[א-ת]/.test(t.replace(/א\.ר|דודי|שמש/g, ''))) fail(`${where}: Hebrew left in the Russian sheet`);
+        if (/[׳\\/:*?"<>|]/.test(E.fileName(c, q))) fail(`${where}: the file name has a geresh or a character a phone cannot save`);
+      }
+    }
+  }
+  // a quote of the site's products after a flange: the site's own words again (the flange's are only while it is drawn)
+  const qs = { product: 'solar', volume: '150', roof: 'flat', brands: BRANDS, adds: [], show: false, name: '' };
+  for (const lang of ['he', 'ru']) {
+    const t = text(E.sheetHTML(E.compute(qs, lang), qs));
+    for (const w of site[lang]) if (!t.includes(w)) fail(`sheet after a flange (${lang}): no "${w}"`);
+    if (t.includes(F.title[lang])) fail(`sheet after a flange (${lang}): the flange's title`);
+  }
+  for (const r of F.reasons) if (!REASON_KEYS.has(r)) fail(`flange: unknown addition ${r}`);
+}
+
 if (fails.length) {
   console.error('check-quote-engine: ' + fails.length + ' problem(s)\n' + fails.slice(0, 40).map(x => '  • ' + x).join('\n'));
   process.exit(1);
 }
-console.log(`check-quote-engine: ok (${quotes} quotes of every product, size and roof match PRICES; price changes, sheet in Hebrew and Russian)`);
+console.log(`check-quote-engine: ok (${quotes} quotes of every product, size and roof match PRICES; ${flanges} flange quotes; price changes, sheet in Hebrew and Russian)`);

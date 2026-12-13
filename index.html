@@ -4039,17 +4039,18 @@ function populateTiers() {
 
   // For system: regular shows non-std brands, standard shows _std brands
   const isStdSystem = (product === 'system' && sysType === 'standard');
-  const isCopperKolat = (product === 'kolat_copper');
+  // A copper collector has Amisragaz in the middle, as the recommended/featured card; the one for a 150 L tank
+  // ('large', Chromagen's CR11) has Chromagen there, like the tanks (Moshe 13.12.2026). qModel does the same.
+  const amisragazMiddle = (product === 'kolat_copper' && volume !== 'large');
   const order = isStdSystem
     ? ['yardan_std','chromagen_std','amisragaz_std']
-    : isCopperKolat
+    : amisragazMiddle
       ? ['yardan','amisragaz','chromagen'].filter(k => available && available[k])
       : ['yardan','chromagen','amisragaz'].filter(k => available && available[k]);
 
   const displayOrder = order;
 
-  // For copper kolat, amisragaz is the recommended/featured middle card
-  const featuredKey = isStdSystem ? 'chromagen_std' : (isCopperKolat ? 'amisragaz' : 'chromagen');
+  const featuredKey = isStdSystem ? 'chromagen_std' : (amisragazMiddle ? 'amisragaz' : 'chromagen');
 
   // Lifespan data per brand (years)
   const LIFESPAN = {
@@ -6705,8 +6706,9 @@ function qModel(spec) {
     const row = table && table[v];
     if (!row) return null;
     const std = p === 'system' && spec.sysType === 'standard';
-    const kc = p === 'kolat_copper';
-    // same order + featured card as the calculator's step 4 (populateTiers)
+    // same order + featured card as the calculator's step 4 (populateTiers): Amisragaz in the middle of a copper
+    // collector, except the one for a 150 L tank ('large', CR11), which has Chromagen there (Moshe 13.12.2026)
+    const kc = p === 'kolat_copper' && v !== 'large';
     const order = std ? ['yardan_std', 'chromagen_std', 'amisragaz_std']
       : kc ? ['yardan', 'amisragaz', 'chromagen'] : ['yardan', 'chromagen', 'amisragaz'];
     const featuredKey = std ? 'chromagen_std' : (kc ? 'amisragaz' : 'chromagen');

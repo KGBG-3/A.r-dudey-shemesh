@@ -197,6 +197,24 @@ let flanges = 0;
   for (const r of F.reasons) if (!REASON_KEYS.has(r)) fail(`flange: unknown addition ${r}`);
 }
 
+// ---- no box-shadow on the sheet (13.12.2026): Safari makes the PDF by drawing the sheet into a canvas, where a
+// box-shadow came out as a square block beside the box. Rings are qRing, the featured card's block qFeatured.
+{
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const m = /<script id="ardudim-quote-js">([\s\S]*?)<\/script>/.exec(html);
+  const code = m ? m[1].replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '') : '';
+  if (!m) fail('index.html: no #ardudim-quote-js');
+  else if (/box-shadow|drop-shadow|text-shadow/.test(code)) fail('index.html #ardudim-quote-js: a shadow on the quote sheet (use qRing / qFeatured)');
+  const admin = fs.readFileSync(path.join(ROOT, 'admin/quote.js'), 'utf8').replace(/^\s*\/\/.*$/gm, '').replace(/\/\/ .*$/gm, '');
+  if (/box-shadow|drop-shadow|text-shadow/.test(admin)) fail('admin/quote.js: a shadow on the quote sheet (use L.qRing / L.qFeatured)');
+  for (const [p, v, brands, lang] of [['solar', '150', BRANDS, 'he'], ['boiler', '150', ['chromagen'], 'ru'], ['flange', '', ['regular', 'chromagen'], 'he']]) {
+    const q = { product: p, volume: v, roof: 'tile-in', brands, adds: [{ k: 'move', a: 500 }], show: true, name: '' };
+    const sheet = E.sheetHTML(E.compute(q, lang), q);
+    if (/box-shadow/.test(sheet)) fail(`sheet ${p} ${lang}: a box-shadow`);
+    if (brands.length === 1 && !/z-index:-1/.test(sheet)) fail(`sheet ${p} ${lang}: the one card has no amber block (qFeatured)`);
+  }
+}
+
 if (fails.length) {
   console.error('check-quote-engine: ' + fails.length + ' problem(s)\n' + fails.slice(0, 40).map(x => '  • ' + x).join('\n'));
   process.exit(1);

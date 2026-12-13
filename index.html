@@ -7107,6 +7107,18 @@ function qTitlePx(text) {
 function qMark(html) {
   return html.replace('<mark>', '<span style="padding:0 2px;background:linear-gradient(#FDE68A,#FDE68A) 0 100%/100% 38% no-repeat">').replace('</mark>', '</span>');
 }
+// No box-shadow on the sheet. Safari makes the PDF by drawing the sheet into a canvas, and there a box-shadow came out
+// as a square block beside the box, without its blur (an iPhone's PDF, 13.12.2026). So a ring is an element of its own
+// around the box (which is position:relative), and so is the amber block under the featured card.
+function qRing(px, color, radius) {
+  return `<div aria-hidden="true" style="position:absolute;top:-${px}px;right:-${px}px;bottom:-${px}px;left:-${px}px;border:${px}px solid ${color};border-radius:${radius + px}px;pointer-events:none"></div>`;
+}
+// the featured card: its navy ring, and the amber block 8px down and to the side it was before (the box-shadow
+// "0 0 0 3px navy, ∓8px 8px 0 3px amber"). The block is z-index:-1, so the card's container is position:relative;
+// z-index:0: the block is drawn over the page and under the card.
+function qFeatured(rtl) {
+  return qRing(3, Q_NAVY, 20) + `<div aria-hidden="true" style="position:absolute;top:5px;bottom:-11px;${rtl ? 'left:-11px;right:5px' : 'left:5px;right:-11px'};border-radius:23px;background:${Q_AMBER};z-index:-1"></div>`;
+}
 function qSheetMast(m, rtl) {
   const S = rtl ? 'right' : 'left', E = rtl ? 'left' : 'right';
   const title = qTitle(m);
@@ -7118,7 +7130,8 @@ function qSheetMast(m, rtl) {
 <div aria-hidden="true" style="position:absolute;${E}:-250px;top:-330px;width:580px;height:580px;border-radius:50%;background:${Q_ORANGE}"></div>
 <div aria-hidden="true" style="position:absolute;${E}:-150px;top:-230px;width:380px;height:380px;border-radius:50%;background:${Q_AMBER}"></div>
 ${ripples}
-<div style="position:absolute;${E}:50px;top:12px;padding:10px;background:#fff;border-radius:20px;transform:rotate(${rtl ? -4 : 4}deg);box-shadow:0 14px 28px -10px rgba(0,0,0,0.55)">
+${[[-4, 21, 0.06], [1, 18, 0.09], [6, 15, 0.12], [10, 11, 0.15]].map(([i, dy, a]) => `<div aria-hidden="true" style="position:absolute;${E}:${50 + i}px;top:${12 + dy + i}px;width:${204 - 2 * i}px;height:${176 - 2 * i}px;border-radius:${20 - i}px;background:rgba(0,0,0,${a});transform:rotate(${rtl ? -4 : 4}deg)"></div>`).join('')}
+<div style="position:absolute;${E}:50px;top:12px;padding:10px;background:#fff;border-radius:20px;transform:rotate(${rtl ? -4 : 4}deg)">
 <img src="${Q_LOGO}" alt="" width="552" height="468" style="display:block;width:184px;height:156px;border-radius:8px">
 </div>
 <div style="position:absolute;${S}:48px;top:25px;width:calc(100% - 303px);display:flex;flex-direction:column;align-items:flex-start;gap:10px">
@@ -7147,8 +7160,8 @@ function qSheetRibbon(b) {
   return `<div style="position:absolute;top:-17px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:4px 14px;border-radius:999px;background:${Q_AMBER};border:2.5px solid ${Q_NAVY};color:${Q_NAVY};font-size:14px;font-weight:800;white-space:nowrap;z-index:2">${qIcon('star', { size: 14, color: Q_NAVY, fill: true })}<span>${qt((b && b.ribbon) || 'הכי מומלץ')}</span></div>`;
 }
 function qSheetCard(b, rtl) {
-  const shadow = b.featured ? `0 0 0 3px ${Q_NAVY}, ${rtl ? -8 : 8}px 8px 0 3px ${Q_AMBER}` : `0 0 0 1.5px ${Q_HAIR}`;
-  return `<div data-card style="position:relative;display:flex;flex-direction:column;background:#fff;border-radius:20px;box-shadow:${shadow}">
+  return `<div data-card style="position:relative;display:flex;flex-direction:column;background:#fff;border-radius:20px">
+${b.featured ? qFeatured(rtl) : qRing(1.5, Q_HAIR, 20)}
 ${b.featured ? qSheetRibbon(b) : ''}
 <div style="display:flex;flex-direction:column;align-items:center;gap:7px;padding:22px 12px 18px;background:${b.color};border-radius:20px 20px 0 0">
 <div style="${Q_DISPLAY}font-size:30px;line-height:1.1;color:#fff">${t(b.name)}</div>
@@ -7164,7 +7177,7 @@ function qSheetIncludes(title, items) {
   const n = items.length;
   const [rowGap, font, pad] = n <= 8 ? [8, 16, '16px 22px 18px'] : (n <= 12 ? [6, 15.5, '14px 22px 16px'] : [3, 15.5, '12px 22px 14px']);
   const lis = items.map(x => `<li style="display:flex;align-items:center;gap:10px;margin:0;padding:0"><span style="display:flex;flex-shrink:0;width:22px;height:22px;align-items:center;justify-content:center;border-radius:50%;background:#FFEDD5">${qIcon('check', { size: 13, color: '#C2410C', width: 3 })}</span><span style="font-size:${font}px;font-weight:600;color:${Q_INK}">${x}</span></li>`).join('');
-  return `<div data-includes style="padding:${pad};background:#fff;border-radius:20px;box-shadow:0 0 0 1.5px ${Q_HAIR};display:flex;flex-direction:column;gap:10px">
+  return `<div data-includes style="position:relative;padding:${pad};background:#fff;border-radius:20px;display:flex;flex-direction:column;gap:10px">${qRing(1.5, Q_HAIR, 20)}
 <div style="display:flex;align-items:center;gap:10px">
 <span style="display:flex;width:30px;height:30px;align-items:center;justify-content:center;border-radius:9px;background:${Q_NAVY}">${qIcon('wrench', { size: 17, color: Q_AMBER })}</span>
 <div style="${Q_DISPLAY}font-size:20px;color:${Q_NAVY}">${title}</div>
@@ -7179,7 +7192,7 @@ function qSheetBottom(m, withRoof) {
   const extras = qExtras(m, withRoof);
   if (!extras.length) {
     // one line; in Russian the credit badge goes to a second line when the line is too long (it was cut at the edge)
-    return `<div data-bottom style="padding:14px 20px;background:#fff;border-radius:18px;box-shadow:0 0 0 1.5px ${Q_HAIR};display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 14px">
+    return `<div data-bottom style="position:relative;padding:14px 20px;background:#fff;border-radius:18px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 14px">${qRing(1.5, Q_HAIR, 18)}
 <div style="display:flex;align-items:center;gap:12px">${title}<div style="display:flex;gap:6px">${chips}</div></div>${credit(false)}</div>`;
   }
   const rows = extras.map(e => `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
@@ -7193,7 +7206,7 @@ function qSheetBottom(m, withRoof) {
 </div>
 ${rows}
 </div>
-<div style="padding:13px 18px 15px;background:#fff;border-radius:18px;box-shadow:0 0 0 1.5px ${Q_HAIR};display:flex;flex-direction:column;gap:10px">
+<div style="position:relative;padding:13px 18px 15px;background:#fff;border-radius:18px;display:flex;flex-direction:column;gap:10px">${qRing(1.5, Q_HAIR, 18)}
 ${title}
 <div style="display:flex;flex-wrap:wrap;gap:6px">${chips}</div>
 ${credit(true)}
@@ -7235,7 +7248,7 @@ ${qHotCold(10)}
 <div style="${Q_DISPLAY}font-size:27px;color:${Q_NAVY}">${qMark(qt(m.brands.length === 1 ? 'ההצעה <mark>שלך</mark>' : 'בחרו את האפשרות <mark>שמתאימה לכם</mark>'))}</div>
 <div style="font-size:14px;font-weight:600;color:${Q_MUTED}">${m.brands.length === 1 ? '' : qt('אותה עבודה מקצועית בכל אפשרות') + ' · '}${qt('תאריך')}: <span dir="ltr">${qToday()}</span></div>
 </div>
-<div data-cards style="display:grid;grid-template-columns:${m.brands.length === 1 ? 'minmax(0,380px);justify-content:center' : 'repeat(3,minmax(0,1fr))'};gap:16px;margin-top:26px">${m.brands.map(b => qSheetCard(b, rtl)).join('')}</div>
+<div data-cards style="position:relative;z-index:0;display:grid;grid-template-columns:${m.brands.length === 1 ? 'minmax(0,380px);justify-content:center' : 'repeat(3,minmax(0,1fr))'};gap:16px;margin-top:26px">${m.brands.map(b => qSheetCard(b, rtl)).join('')}</div>
 </div>
 ${qSheetIncludes(qt(m.brands.length === 1 ? 'מה כלול במחיר' : 'מה כלול בכל אחת מההצעות'), qSheetList(m, qIncludesShared(m)))}
 ${qSheetBottom(m, true)}
@@ -7244,24 +7257,24 @@ ${qSheetFooter()}`);
 }
 function qSheetSingle(m, b) {
   const rtl = currentLang !== 'ru';
-  const shadow = `0 0 0 3px ${Q_NAVY}, ${rtl ? -8 : 8}px 8px 0 3px ${Q_AMBER}`;
   const facts = [];
   if (m.product === 'system') facts.push([qt('סוג מערכת'), qSystemFact(m)]);
   if (m.product === 'super') facts.push([qt('סוג מערכת'), 'Super · ' + qt(superConfigLabel(m.spec.roof ? (m.spec.roof.indexOf('tile') === 0 ? 'tile' : m.spec.roof) : null))]);
   facts.push([qt('גג'), m.spec.roof ? m.roofLabel : qt('לא צוין')]);
   const acc = qAccessText(m.spec);
   if (acc) facts.push([qt('גישה לגג'), acc]);
-  const factsHTML = facts.map(([k, v]) => `<div style="display:flex;align-items:baseline;gap:6px;padding:7px 14px;border-radius:12px;background:#fff;box-shadow:0 0 0 1.5px ${Q_HAIR};font-size:15px"><span style="font-weight:700;color:${Q_MUTED}">${k}:</span><span style="font-weight:800;color:${Q_INK}">${v}</span></div>`).join('');
+  const factsHTML = facts.map(([k, v]) => `<div style="position:relative;display:flex;align-items:baseline;gap:6px;padding:7px 14px;border-radius:12px;background:#fff;font-size:15px">${qRing(1.5, Q_HAIR, 12)}<span style="font-weight:700;color:${Q_MUTED}">${k}:</span><span style="font-weight:800;color:${Q_INK}">${v}</span></div>`).join('');
   const brandRadius = rtl ? '0 20px 20px 0' : '20px 0 0 20px';
   return qSheetWrap(`${qSheetMast(m, rtl)}
 ${qHotCold(10)}
 <div data-main style="flex-grow:1;min-height:0;display:flex;flex-direction:column;justify-content:space-between;gap:20px;padding:20px 48px 20px">
-<div>
+<div style="position:relative;z-index:0">
 <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 16px">
 <div style="${Q_DISPLAY}font-size:27px;color:${Q_NAVY}">${qMark(qt('ההצעה <mark>שלך</mark>'))}</div>
 <div style="font-size:14px;font-weight:700;color:${Q_MUTED}">${qt('תאריך')}: <span dir="ltr">${qToday()}</span></div>
 </div>
-<div data-card style="position:relative;display:flex;margin-top:26px;background:#fff;border-radius:20px;box-shadow:${shadow}">
+<div data-card style="position:relative;display:flex;margin-top:26px;background:#fff;border-radius:20px">
+${qFeatured(rtl)}
 ${b.featured ? qSheetRibbon(b) : ''}
 <div style="width:250px;flex-shrink:0;box-sizing:border-box;background:${b.color};border-radius:${brandRadius};padding:24px 24px;display:flex;flex-direction:column;justify-content:center;gap:8px;color:#fff">
 <div style="${Q_DISPLAY}font-size:40px;line-height:1.05">${t(b.name)}</div>

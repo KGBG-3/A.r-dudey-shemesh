@@ -33,7 +33,7 @@ const NEEDED = [
   'qVol', 'qBrandColor', 'qWithSel', 'qModel', 'qValidBase', 'qTitle', 'qSub', 'qSystemFact', 'qIncludesFor', 'qIncludesShared',
   'qExtras', 'qToday',
   // the A4 sheet and its PDF
-  'qHotCold', 'qSheetText', 'qTitlePx', 'qMark', 'qSheetMast', 'qSheetPrice', 'qSheetWarranty', 'qSheetRibbon', 'qSheetCard',
+  'qHotCold', 'qSheetText', 'qTitlePx', 'qMark', 'qRing', 'qFeatured', 'qSheetMast', 'qSheetPrice', 'qSheetWarranty', 'qSheetRibbon', 'qSheetCard',
   'qSheetIncludes', 'qSheetBottom', 'qSheetFooter', 'qSheetWrap', 'qSheetList', 'qFitSheet',
   'Q_FONT_CSS', 'Q_FONT_CSS_RU', 'Q_PDF_SCALE', 'qFontsPromise', 'qSleep', 'qB64', 'qDataUrl', 'qFontBlocks', 'qEmbedFonts',
   'qEmbedLogo', 'qSheetLooksRight', 'qRenderPdf', 'qJpegPdf',
@@ -361,10 +361,10 @@ function engine(L, loadedAt) {
 </div>`;
       let cards;
       if (n === 1) {
-        // one brand: the wide card of the site's single quote (qSheetSingle)
+        // one brand: the wide card of the site's single quote (qSheetSingle), its ring and amber block as elements
+        // (qFeatured: a box-shadow came out wrong in the PDF that Safari makes)
         const b = c.brands[0];
-        const shadow = `0 0 0 3px ${NAVY}, ${rtl ? -8 : 8}px 8px 0 3px ${L.Q_AMBER}`;
-        cards = `<div data-card style="position:relative;display:flex;margin-top:26px;background:#fff;border-radius:20px;box-shadow:${shadow}">
+        cards = `<div data-card style="position:relative;display:flex;margin-top:26px;background:#fff;border-radius:20px">${L.qFeatured(rtl)}
 <div style="width:250px;flex-shrink:0;box-sizing:border-box;background:${b.color};border-radius:${rtl ? '0 20px 20px 0' : '20px 0 0 20px'};padding:24px 24px;display:flex;flex-direction:column;justify-content:center;gap:8px;color:#fff">
 <div style="${D}font-size:${fl ? 34 : 40}px;line-height:1.05">${L.t(b.name)}</div>
 <div style="font-size:15px;font-weight:600;line-height:1.4">${L.t(b.pos)}</div>
@@ -376,18 +376,18 @@ function engine(L, loadedAt) {
 </div>
 </div>`;
       } else {
-        cards = `<div data-cards style="display:grid;grid-template-columns:repeat(${n},minmax(0,1fr));gap:16px;margin-top:26px">${c.brands.map(b => draw(() => L.qSheetCard(b, rtl))).join('')}</div>`;
+        cards = `<div data-cards style="position:relative;z-index:0;display:grid;grid-template-columns:repeat(${n},minmax(0,1fr));gap:16px;margin-top:26px">${c.brands.map(b => draw(() => L.qSheetCard(b, rtl))).join('')}</div>`;
       }
       // what the price is for: the system's type and the roof (an unknown roof stays a line in "תוספות לפי הצורך")
       const facts = [];
       if (m.product === 'system') facts.push([L.qt('סוג מערכת'), L.qSystemFact(m)]);
       if (m.product === 'super') facts.push([L.qt('סוג מערכת'), 'Super · ' + L.qt(L.superConfigLabel(m.spec.roof ? (m.spec.roof.indexOf('tile') === 0 ? 'tile' : m.spec.roof) : null))]);
       if (m.spec.roof) facts.push([fl ? FLANGE.where[lang] : L.qt('גג'), L.qt(ROOF_HE[m.spec.roof] || m.roofLabel)]);
-      const factsHTML = facts.length ? `<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:${n === 1 ? 20 : 18}px">${facts.map(([k, v]) => `<div style="display:flex;align-items:baseline;gap:6px;padding:7px 14px;border-radius:12px;background:#fff;box-shadow:0 0 0 1.5px ${HAIR};font-size:15px"><span style="font-weight:700;color:${MUTED}">${k}:</span><span style="font-weight:800;color:${INK}">${v}</span></div>`).join('')}</div>` : '';
+      const factsHTML = facts.length ? `<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:${n === 1 ? 20 : 18}px">${facts.map(([k, v]) => `<div style="position:relative;display:flex;align-items:baseline;gap:6px;padding:7px 14px;border-radius:12px;background:#fff;font-size:15px">${L.qRing(1.5, HAIR, 12)}<span style="font-weight:700;color:${MUTED}">${k}:</span><span style="font-weight:800;color:${INK}">${v}</span></div>`).join('')}</div>` : '';
       // the additions on the sheet: the stand and the pipe whenever they are in the quote, the others only when the
       // breakdown was asked for (the price on the cards includes them all)
       const shown = q.show ? c.adds : c.adds.filter(a => REASON[a.k] && REASON[a.k].shown);
-      const addsHTML = shown.length ? `<div data-adds style="padding:14px 22px 15px;background:#fff;border-radius:20px;box-shadow:0 0 0 1.5px ${HAIR};display:flex;flex-direction:column;gap:7px">
+      const addsHTML = shown.length ? `<div data-adds style="position:relative;padding:14px 22px 15px;background:#fff;border-radius:20px;display:flex;flex-direction:column;gap:7px">${L.qRing(1.5, HAIR, 20)}
 <div style="display:flex;align-items:center;gap:10px">
 <span style="display:flex;width:30px;height:30px;align-items:center;justify-content:center;border-radius:9px;background:${NAVY}">${L.qIcon('plus', { size: 17, color: L.Q_AMBER })}</span>
 <div style="${D}font-size:20px;color:${NAVY}">${word('addsTitle', lang)}</div>
@@ -402,7 +402,7 @@ ${shown.map(a => `<div style="display:flex;align-items:baseline;justify-content:
       const items = fl ? FLANGE.includes.map(x => x[lang]) : L.qSheetList(m, n === 1 ? L.qIncludesFor(m, c.brands[0]) : L.qIncludesShared(m));
       // the flange: what Chromagen's adds, when it is offered (in its colour, like its card)
       const red = (FLANGE.kinds.chromagen || {}).color;
-      const plusHTML = fl && c.brands.some(b => b.base === 'chromagen') ? `<div data-plus style="padding:14px 22px 16px;background:#fff;border-radius:20px;box-shadow:0 0 0 1.5px ${HAIR};display:flex;flex-direction:column;gap:10px">
+      const plusHTML = fl && c.brands.some(b => b.base === 'chromagen') ? `<div data-plus style="position:relative;padding:14px 22px 16px;background:#fff;border-radius:20px;display:flex;flex-direction:column;gap:10px">${L.qRing(1.5, HAIR, 20)}
 <div style="display:flex;align-items:center;gap:10px">
 <span style="display:flex;width:30px;height:30px;align-items:center;justify-content:center;border-radius:9px;background:${red}">${L.qIcon('star', { size: 16, color: '#fff', fill: true })}</span>
 <div style="${D}font-size:20px;color:${NAVY}">${FLANGE.plus.title[lang]}</div>
@@ -412,7 +412,7 @@ ${shown.map(a => `<div style="display:flex;align-items:baseline;justify-content:
       return L.qSheetWrap(`${draw(() => L.qSheetMast(m, rtl))}
 ${L.qHotCold(10)}
 <div data-main style="flex-grow:1;min-height:0;display:flex;flex-direction:column;justify-content:space-between;gap:18px;padding:20px 48px 20px">
-<div>${heading}${cards}${factsHTML}</div>
+<div style="position:relative;z-index:0">${heading}${cards}${factsHTML}</div>
 ${addsHTML}
 ${L.qSheetIncludes(L.qt(n === 1 ? 'מה כלול במחיר' : 'מה כלול בכל אחת מההצעות'), items)}
 ${plusHTML}

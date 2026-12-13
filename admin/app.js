@@ -1940,11 +1940,15 @@ ${spec.found ? `<div class="found wiz-found" role="status">${esc(spec.found)}</d
 // ("מחכות למועד"); a quote made from a job is written into that job. The PDF is the site's, shared from the phone.
 // ======================================================================
 const QSTEPS = ['what', 'where', 'price', 'who', 'send'];
-const Q_PRODUCTS = [['solar', 'דוד שמש'], ['electric', 'דוד חשמל'], ['boiler', 'מחליף חום'], ['system', 'מערכת מלאה'], ['kolat_copper', 'קולט נחושת'], ['kolat_iron', 'קולט ברזל'], ['super', 'מערכת Super']];
+const Q_PRODUCTS = [['solar', 'דוד שמש'], ['electric', 'דוד חשמל'], ['boiler', 'מחליף חום'], ['system', 'מערכת מלאה'], ['kolat_copper', 'קולט נחושת'], ['kolat_iron', 'קולט ברזל'], ['super', 'מערכת Super'], ['flange', 'החלפת פלאנץ׳']];
 const Q_BRAND = { chromagen: 'כרומגן', amisragaz: 'אמישראגז', yardan: 'ירדן' };
 const Q_ROOF = { indoor: 'בתוך הבית', flat: 'גג שטוח', 'tile-in': 'גג רעפים, בתוך הרעפים', 'tile-out': 'גג רעפים, מחוץ לרעפים', none: 'לא ידוע עדיין' };
 const Q_KOLAT = { mini: 'מיני', small: 'קטן', large: 'גדול', xlarge: 'גדול extra' };
 const QUOTE = window.ArdudimQuote || null;
+// a brand's name in the admin; the flange's two kinds (רגיל, כרומגן) are its "brands", named in quote.js
+const qFlangeKinds = () => (QUOTE && QUOTE.FLANGE ? QUOTE.FLANGE.kinds : {});
+const quoteBrand = (q, base) => q.product === 'flange' ? (qFlangeKinds()[base] || {}).label || base : Q_BRAND[base];
+const quoteAllBrands = product => product === 'flange' ? Object.keys(qFlangeKinds()) : product === 'super' ? ['chromagen'] : ['chromagen', 'amisragaz', 'yardan'];
 const isQuote = j => /^q1:/.test((j && j.quote_code) || '');
 const quoteTag = j => isQuote(j) && j.status === 'new' ? '<span class="tag quote">הצעת מחיר</span>' : '';
 let QE = null, QE_ERR = '';
@@ -1968,7 +1972,7 @@ function quoteState(j) {
     try {
       const o = JSON.parse(code.slice(3));
       Object.assign(q, { product: o.p || '', volume: String(o.v || ''), sysType: o.st === 'standard' ? 'standard' : 'regular', kolatType: o.kt === 'iron' ? 'iron' : 'copper',
-        roof: o.r || '', brands: Array.isArray(o.b) && o.b.length ? o.b.filter(b => Q_BRAND[b]) : q.brands, base: o.o && typeof o.o === 'object' ? o.o : {},
+        roof: o.r || '', brands: Array.isArray(o.b) && o.b.length ? o.b.filter(b => quoteAllBrands(o.p).includes(b)) : quoteAllBrands(o.p), base: o.o && typeof o.o === 'object' ? o.o : {},
         adds: (Array.isArray(o.a) ? o.a : []).map(a => ({ k: a.k, r: a.r || '', a: String(Math.abs(Number(a.a) || 0) || ''), m: a.m ? String(a.m) : '' })).filter(a => QUOTE && QUOTE.REASON[a.k]),
         show: !!o.s, lang: o.l === 'ru' ? 'ru' : 'he' });
     } catch (_) { /* an old or broken code: start from the job's customer */ }
@@ -1983,6 +1987,7 @@ function quoteState(j) {
   }
   const K = wizKind(j.title), P = { 'דוד שמש': 'solar', 'דוד חשמל': 'electric', 'מחליף חום': 'boiler', 'מערכת מלאה': 'system' }[K.kind];
   if (P) { q.product = P; q.volume = K.size || ''; if (P === 'system' && /תקן/.test(j.title || '')) q.sysType = 'standard'; }
+  else if (/פלאנג|פלאנץ/.test(j.title || '')) Object.assign(q, { product: 'flange', brands: quoteAllBrands('flange') });
   return q;
 }
 // the state as the engine reads it: a discount is a minus, the stand on a tile roof is the tile-roof stand, the pipe
@@ -2004,8 +2009,8 @@ function quoteTitle(q, one) {
   const v = String(q.volume).replace('slim', '');
   const t = { solar: `דוד שמש ${v} ליטר`, electric: `דוד חשמל ${v} ליטר`, boiler: `מחליף חום ${v} ליטר`, super: 'מערכת Super 150 ליטר',
     system: `${q.sysType === 'standard' ? 'מערכת תקן' : 'מערכת מלאה'} ${v} ליטר`,
-    kolat_copper: `קולט נחושת ${Q_KOLAT[q.volume] || ''}`.trim(), kolat_iron: `קולט ברזל ${Q_KOLAT[q.volume] || ''}`.trim() }[q.product] || 'הצעת מחיר';
-  return one ? `${t} – ${Q_BRAND[one.base]}` : t;
+    kolat_copper: `קולט נחושת ${Q_KOLAT[q.volume] || ''}`.trim(), kolat_iron: `קולט ברזל ${Q_KOLAT[q.volume] || ''}`.trim(), flange: 'החלפת פלאנץ׳' }[q.product] || 'הצעת מחיר';
+  return one ? `${t} – ${quoteBrand(q, one.base)}` : t;
 }
 const quoteCode = q => 'q1:' + JSON.stringify({ p: q.product, v: String(q.volume), st: q.sysType, kt: q.kolatType, r: q.roof || '', b: q.brands, o: q.base,
   a: quoteQ(q).adds.map(a => Object.assign({ k: a.k, a: a.a }, a.k === 'other' ? { r: a.r } : {}, a.m ? { m: a.m } : {})), s: q.show ? 1 : 0, l: q.lang });
@@ -2015,9 +2020,9 @@ function quoteSummary(q, c) {
   const [y, m, d] = todayKey().split('-').map(Number);
   const L = [`הצעת מחיר ${d}.${m}.${y}${S.me && S.me.name ? ` (${S.me.name})` : ''}:`,
     [QE.title(c, 'he'), extra, q.roof && q.roof !== 'none' ? Q_ROOF[q.roof] : 'גג לא ידוע'].filter(Boolean).join(' · '),
-    c.brands.map(b => `${Q_BRAND[b.base]} ₪${fmtNum(b.price)}`).join(' · ')];
+    c.brands.map(b => `${quoteBrand(q, b.base)} ₪${fmtNum(b.price)}`).join(' · ')];
   const own = c.brands.filter(b => b.own != null);
-  if (own.length) L.push('מחיר בסיס אחר: ' + own.map(b => `${Q_BRAND[b.base]} ₪${fmtNum(b.own)} במקום ₪${fmtNum(b.site)}`).join(', '));
+  if (own.length) L.push('מחיר בסיס אחר: ' + own.map(b => `${quoteBrand(q, b.base)} ₪${fmtNum(b.own)} במקום ₪${fmtNum(b.site)}`).join(', '));
   if (c.adds.length) L.push('תוספות: ' + c.adds.map(a => `${quoteAddLabel(a, q)} ${a.amount < 0 ? '−' : '+'}₪${fmtNum(Math.abs(a.amount))}`).join(', '));
   if (String(q.note || '').trim()) L.push('הערות: ' + q.note.trim());
   if (q.show && c.adds.length) L.push('הפירוט הופיע בהצעה ללקוח');
@@ -2071,7 +2076,7 @@ ${j ? `<p class="muted q-for"><span>לעבודה</span> <b class="num">#${esc(j.
   if (step !== 'what') {
     const c0 = quoteCalc(q);
     if (!c0) { Object.assign(spec, { step: 'what', err: 'בוחרים מה ההצעה ובאיזה גודל' }); return SHEETS.quote(spec); }
-    if (step !== 'where' && !c0.brands.length) { Object.assign(spec, { step: 'where', err: 'בוחרים לפחות חברה אחת' }); return SHEETS.quote(spec); }
+    if (step !== 'where' && !c0.brands.length) { Object.assign(spec, { step: 'where', err: q.product === 'flange' ? 'בוחרים לפחות אפשרות אחת' : 'בוחרים לפחות חברה אחת' }); return SHEETS.quote(spec); }
   }
   const opt = (act, data, on, label, cls) => `<button type="button" class="wiz-opt${cls ? ' ' + cls : ''}" data-act="${act}" ${data} aria-pressed="${!!on}">${label}</button>`;
   let body = '';
@@ -2082,12 +2087,21 @@ ${j ? `<p class="muted q-for"><span>לעבודה</span> <b class="num">#${esc(j.
       body += `<p class="wiz-sub">איזו מערכת?</p><div class="wiz-grid">${opt('q-sys', 'data-k="regular"', q.sysType !== 'standard', 'רגילה')}${opt('q-sys', 'data-k="standard"', q.sysType === 'standard', 'תקן מלא')}</div>
 <p class="wiz-sub">איזה קולט?</p><div class="wiz-grid">${opt('q-kolat', 'data-k="copper"', q.kolatType !== 'iron', 'קולט נחושת')}${opt('q-kolat', 'data-k="iron"', q.kolatType === 'iron', 'קולט ברזל')}</div>`;
     }
-    if (q.product && q.product !== 'super') {
+    if (q.product && q.product !== 'super' && q.product !== 'flange') {
       const kolat = /^kolat/.test(q.product);
       const size = v => kolat ? `<b>${esc(Q_KOLAT[v] || v)}</b><small>${esc((QE.hint(v) || '').replace(/^דוד/, 'לדוד'))}</small>`
         : `<b class="num">${esc(v.replace('slim', ''))}</b><small>${/slim$/.test(v) ? 'צר וארוך' : esc(QE.hint(v))}</small>`;
       body += `<p class="wiz-sub">${kolat ? 'איזה גודל?' : 'כמה ליטר?'}</p><div class="wiz-grid${kolat ? '' : ' g3'}">${QE.sizes(q.product, q.kolatType).map(v => opt('q-size', `data-v="${v}"`, String(q.volume) === v, size(v))).join('')}</div>`;
     }
+  } else if (step === 'where' && q.product === 'flange') {
+    // the flange: where the boiler is (Iliya chooses the tile roof, ₪100 more), and the two kinds with their prices
+    const F = QUOTE.FLANGE, c = QE.compute(Object.assign(quoteQ(q), { brands: Object.keys(F.kinds) }), 'he');
+    const roof = r => /^tile/.test(r) ? `<span>${Q_ROOF[r]}</span><small class="num" dir="ltr">+₪${fmtNum(F.tile)}</small>` : Q_ROOF[r];
+    body = `<p class="wiz-q">איפה הדוד?</p>
+<div class="wiz-grid">${QE.roofs(q.product).concat('none').map(r => opt('q-roof', `data-k="${r}"`, q.roof === r, roof(r))).join('')}</div>
+<p class="wiz-sub">איזה פלאנץ׳ בהצעה?</p>
+<div class="wiz-grid">${c.all.map(b => opt('q-brand', `data-k="${b.base}"`, q.brands.includes(b.base), `<b>${esc(b.label)}</b><small class="num">₪${fmtNum(b.site)}</small>`)).join('')}</div>
+<p class="wiz-hint">אפשר להשאיר אפשרות אחת, כשהלקוח כבר יודע מה הוא רוצה</p>`;
   } else if (step === 'where') {
     body = `<p class="wiz-q">איפה מתקינים?</p>
 <div class="wiz-grid">${QE.roofs(q.product).concat('none').map(r => opt('q-roof', `data-k="${r}"`, q.roof === r, Q_ROOF[r])).join('')}</div>`;
@@ -2100,14 +2114,16 @@ ${j ? `<p class="muted q-for"><span>לעבודה</span> <b class="num">#${esc(j.
     }
   } else if (step === 'price') {
     const c = quoteCalc(q);
+    // the flange's prices are its own list (quote.js), not the site's
+    const fl = q.product === 'flange', siteWord = fl ? 'מחיר קבוע' : 'מחיר האתר';
     const brand = b => {
       const own = b.own != null, edit = spec.editBase === b.base;
       return `<div class="qp" style="--qb:${esc(b.color)}">
-<div class="qp-head"><b class="qp-name">${Q_BRAND[b.base]}</b><b class="qp-total num" id="qp-t-${b.base}">₪${fmtNum(b.price)}</b></div>
+<div class="qp-head"><b class="qp-name">${esc(quoteBrand(q, b.base))}</b><b class="qp-total num" id="qp-t-${b.base}">₪${fmtNum(b.price)}</b></div>
 ${edit ? `<div class="qp-edit"><label for="qp-b-${b.base}">מחיר לפני התוספות</label><div class="qp-edit-row"><input class="input num" id="qp-b-${b.base}" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" value="${esc(own ? b.own : b.site)}" autocomplete="off">
 <button type="button" class="wiz-chg" data-act="q-base-done">אישור</button></div>
-<button type="button" class="wiz-link" data-act="q-base-site" data-b="${b.base}">חזרה למחיר האתר: <span class="num">₪${fmtNum(b.site)}</span></button></div>`
-  : `<div class="qp-sub"><span>${own ? 'מחיר שלך' : 'מחיר האתר'}</span> <b class="num">₪${fmtNum(own ? b.own : b.site)}</b>${own ? ` <s class="num">₪${fmtNum(b.site)}</s>` : ''}
+<button type="button" class="wiz-link" data-act="q-base-site" data-b="${b.base}">${fl ? 'חזרה למחיר הקבוע' : 'חזרה למחיר האתר'}: <span class="num">₪${fmtNum(b.site)}</span></button></div>`
+  : `<div class="qp-sub"><span>${own ? 'מחיר שלך' : siteWord}</span> <b class="num">₪${fmtNum(own ? b.own : b.site)}</b>${own ? ` <s class="num">₪${fmtNum(b.site)}</s>` : ''}
 <span class="qp-adds" id="qp-a-${b.base}"${c.addSum ? '' : ' hidden'}><span>ועוד</span> <b class="num" dir="ltr">${c.addSum < 0 ? '−' : '+'}₪${fmtNum(Math.abs(c.addSum))}</b></span>
 <button type="button" class="wiz-chg" data-act="q-base" data-b="${b.base}">שינוי מחיר</button></div>`}
 </div>`;
@@ -2140,10 +2156,10 @@ ${x}</div>`;
 <div class="qp-list">${c.brands.map(brand).join('')}</div>
 <p class="wiz-sub">תוספות והנחות</p>
 <div class="qa-list">${q.adds.map(add).join('')}</div>
-<p class="qa-group">מופיעות בהצעה ללקוח</p>
-<div class="qa-chips">${QUOTE.REASONS.filter(r => r.shown).map(chip).join('')}</div>
+${fl ? '' : `<p class="qa-group">מופיעות בהצעה ללקוח</p>
+<div class="qa-chips">${QUOTE.REASONS.filter(r => r.shown).map(chip).join('')}</div>`}
 <p class="qa-group">נכללות במחיר, בלי פירוט</p>
-<div class="qa-chips">${QUOTE.REASONS.filter(r => !r.shown).map(chip).join('')}</div>
+<div class="qa-chips">${QUOTE.REASONS.filter(r => !r.shown && (!fl || QUOTE.FLANGE.reasons.includes(r.k))).map(chip).join('')}</div>
 <div class="field" style="margin-top:18px"><label for="q-note">הערות שלנו</label><textarea class="input" id="q-note" dir="auto" rows="3" maxlength="1000" placeholder="נשמרות בעבודה במערכת. בהצעה ללקוח הן לא מופיעות">${esc(q.note)}</textarea></div>
 <label class="switch"><input type="checkbox" id="q-show"${q.show ? ' checked' : ''}> להראות ללקוח את פירוט התוספות</label>`;
   } else if (step === 'who') {
@@ -2643,7 +2659,8 @@ const ACT = {
   'q-prod': el => {
     const spec = S.stack[S.stack.length - 1], q = spec.q, k = el.dataset.k;
     if (q.product !== k) {
-      Object.assign(q, { product: k, base: {}, brands: k === 'super' ? ['chromagen'] : ['chromagen', 'amisragaz', 'yardan'] });
+      Object.assign(q, { product: k, base: {}, brands: quoteAllBrands(k) });
+      if (k === 'flange') q.adds = q.adds.filter(a => QUOTE.FLANGE.reasons.includes(a.k));
       if (k === 'super') q.volume = '150';
       else if (!QE.sizes(k, q.kolatType).includes(String(q.volume))) q.volume = '';
       if (q.roof === 'indoor' && !QE.roofs(k).includes('indoor')) q.roof = '';
@@ -2983,8 +3000,8 @@ const FORMS = {
     spec.err = '';
     if (step === 'what' && !q.product) return fail('בוחרים מה ההצעה');
     if (step === 'what' && !QE.spec(quoteQ(q))) return fail(/^kolat/.test(q.product) ? 'בוחרים גודל' : 'בוחרים כמה ליטר');
-    if (step === 'where' && !q.roof) return fail('בוחרים איפה מתקינים, או "לא ידוע עדיין"');
-    if (step === 'where' && !quoteCalc(q).brands.length) return fail('בוחרים לפחות חברה אחת');
+    if (step === 'where' && !q.roof) return fail(q.product === 'flange' ? 'בוחרים איפה הדוד, או "לא ידוע עדיין"' : 'בוחרים איפה מתקינים, או "לא ידוע עדיין"');
+    if (step === 'where' && !quoteCalc(q).brands.length) return fail(q.product === 'flange' ? 'בוחרים לפחות אפשרות אחת' : 'בוחרים לפחות חברה אחת');
     if (step === 'price') {
       const metresLine = a => a.k === 'pipe' && QE.pipePrice && ((a.m || '') !== '' || a.a === '');
       if (q.adds.some(a => metresLine(a) && !digitsOf(a.m))) return fail('חסרים המטרים של הצנרת. כותבים כמה מטר, או מוחקים את השורה ב-X');

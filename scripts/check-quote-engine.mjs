@@ -67,6 +67,20 @@ for (const p of Object.keys(L.PRODUCT_LABELS)) {
 }
 if (quotes < 100) fail(`only ${quotes} quotes checked`);
 
+// ---- the brand in the middle (the site's featured card): Chromagen, but Amisragaz in a copper collector, except the
+// one for a 150 L tank ('large', CR11), which has Chromagen (Moshe 13.12.2026)
+for (const p of Object.keys(L.PRODUCT_LABELS)) {
+  for (const v of E.sizes(p, 'copper')) {
+    const m = L.qModel({ product: p, volume: v, sysType: 'regular', kolatType: 'copper' });
+    if (!m || m.brands.length !== 3) continue;
+    const want = p === 'kolat_copper' && v !== 'large' ? 'yardan,amisragaz,chromagen' : 'yardan,chromagen,amisragaz';
+    const got = m.brands.map(b => b.base).join();
+    if (got !== want || m.brands[1].featured !== true || m.brands.filter(b => b.featured).length !== 1) fail(`${p} ${v}: brands ${got} (featured ${m.brands.filter(b => b.featured).map(b => b.base)}), want ${want} with the middle one featured`);
+    const c = E.compute({ product: p, volume: v, sysType: 'regular', kolatType: 'copper', roof: null, brands: BRANDS, adds: [] }, 'he');
+    if (c.brands.map(b => b.base).join() !== want) fail(`${p} ${v}: the admin's quote has ${c.brands.map(b => b.base)}, want ${want}`);
+  }
+}
+
 // ---- the price changes of a quote
 {
   const q = { product: 'solar', volume: '150', roof: 'tile-in', brands: ['chromagen', 'yardan'], base: { yardan: 2500 },

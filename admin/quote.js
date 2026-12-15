@@ -174,8 +174,9 @@ const REASON = Object.fromEntries(REASONS.map(r => [r.k, r]));
 // ---------------------------------------------------------------- the flange (החלפת פלאנץ׳, Moshe 13.12.2026)
 // Not one of the calculator's products, so its prices and words live here; the site's sheet draws it (its mast with this
 // title, sub-title and chips, its cards with "אחריות על העבודה" in place of the manufacturer's warranty, what is
-// included, the payment and the footer). Two kinds, each a card like a brand's: the regular flange and Chromagen's.
-// The prices include VAT; guf-himum.html says "החל מ-₪650" for this job: change them together.
+// included, the payment and the footer). Three kinds, each a card like a brand's: the regular flange, Chromagen's, and
+// an old Amcor boiler's (Moshe 15.12.2026: its flange fits only Amcor, so it is offered alone, `alone`).
+// The prices include VAT; guf-himum.html shows the same prices (its cards, FAQ and footnote): change them together.
 const FLANGE = {
   kinds: {
     regular: { price: 650, label: 'רגיל', color: '#0A1F3D',
@@ -184,18 +185,22 @@ const FLANGE = {
     chromagen: { price: 750, label: 'כרומגן', color: '#DC2626',
       name: { he: 'פלאנץ׳ כרומגן', ru: 'Фланец Chromagen' }, short: { he: 'כרומגן', ru: 'Chromagen' },
       pos: { he: 'למי שרוצה ראש שקט לשנים', ru: 'Для тех, кто хочет спокойствия на годы' } },
+    amcor: { price: 750, label: 'אמקור', color: '#0F766E', alone: true,
+      name: { he: 'פלאנץ׳ אמקור', ru: 'Фланец Amcor' }, short: { he: 'אמקור', ru: 'Amcor' },
+      pos: { he: 'לדוד אמקור מהדגמים הישנים', ru: 'Для старого бойлера Amcor' } },
   },
   tile: 100, // a boiler on a tile roof: Iliya chooses the roof, and the price of each kind goes up by this
   title: { he: 'החלפת פלאנץ׳', ru: 'Замена фланца' },
-  sub: { he: 'גוף חימום וטרמוסטט חדשים, וניקוי אבנית מהדוד', ru: 'Новые ТЭН и термостат, чистка от накипи' },
-  // what both kinds include (Moshe's list)
+  sub: { he: 'גוף חימום ותרמוסטט חדשים, וניקוי אבנית מהדוד', ru: 'Новые ТЭН и термостат, чистка от накипи' },
+  // what every kind includes (Moshe's list, with the Italian thermostat and the heat accelerator since 15.12.2026;
+  // "תרמוסטט" as guf-himum.html writes it)
   includes: [
     { he: 'פלאנץ׳ חדש', ru: 'Новый фланец' },
     { he: 'גוף חימום חדש', ru: 'Новый ТЭН' },
-    { he: 'טרמוסטט חדש', ru: 'Новый термостат' },
+    { he: 'תרמוסטט איטלקי חדש', ru: 'Новый итальянский термостат' },
+    { he: 'מאיץ חום', ru: 'Ускоритель нагрева' },
     { he: 'ניקוי כל האבנית מהדוד', ru: 'Чистка бойлера от всей накипи' },
-    { he: 'בדיקת נזילות', ru: 'Проверка на протечки' },
-    { he: 'בדיקת חשמל', ru: 'Проверка электрики' },
+    { he: 'בדיקת נזילות וחשמל', ru: 'Проверка на протечки и электрики' },
   ],
   // what Chromagen's flange has (Moshe 15.12.2026: less limescale builds up on it, a magnesium anode that protects the
   // boiler from rust inside, a good heating element, a material that does not rust); on the sheet when it is offered
@@ -318,7 +323,10 @@ function engine(L, loadedAt) {
       return { base: k, label: f.label, name: f.name[l], short: f.short[l], pos: f.pos[l], color: f.color, warranty: FLANGE.warranty[l],
         featured: false, site: f.price + tile, own, price: (own != null ? own : f.price + tile) + addSum };
     });
-    const want = (Array.isArray(q.brands) ? q.brands : []).filter(k => FLANGE.kinds[k]);
+    let want = (Array.isArray(q.brands) ? q.brands : []).filter(k => FLANGE.kinds[k]);
+    // a kind that fits only its own boiler (an old Amcor) is offered alone
+    const alone = want.find(k => FLANGE.kinds[k].alone);
+    if (alone) want = [alone];
     const brands = all.filter(b => want.includes(b.base));
     const m = { product: 'flange', flange: true, spec, roofLabel: '', extras: [], tileAdd: FLANGE.tile, brands };
     return { spec, m, all, brands, adds, addSum, stand: null, pipe: null, lang: l };

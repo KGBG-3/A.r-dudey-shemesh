@@ -1949,6 +1949,8 @@ const QUOTE = window.ArdudimQuote || null;
 const qFlangeKinds = () => (QUOTE && QUOTE.FLANGE ? QUOTE.FLANGE.kinds : {});
 const quoteBrand = (q, base) => q.product === 'flange' ? (qFlangeKinds()[base] || {}).label || base : Q_BRAND[base];
 const quoteAllBrands = product => product === 'flange' ? Object.keys(qFlangeKinds()) : product === 'super' ? ['chromagen'] : ['chromagen', 'amisragaz', 'yardan'];
+// what a new quote offers: every brand, or every flange but the one that fits only its own boiler (an old Amcor's)
+const quoteDefaultBrands = product => quoteAllBrands(product).filter(b => !(product === 'flange' && (qFlangeKinds()[b] || {}).alone));
 const isQuote = j => /^q1:/.test((j && j.quote_code) || '');
 const quoteTag = j => isQuote(j) && j.status === 'new' ? '<span class="tag quote">הצעת מחיר</span>' : '';
 let QE = null, QE_ERR = '';
@@ -1972,7 +1974,7 @@ function quoteState(j) {
     try {
       const o = JSON.parse(code.slice(3));
       Object.assign(q, { product: o.p || '', volume: String(o.v || ''), sysType: o.st === 'standard' ? 'standard' : 'regular', kolatType: o.kt === 'iron' ? 'iron' : 'copper',
-        roof: o.r || '', brands: Array.isArray(o.b) && o.b.length ? o.b.filter(b => quoteAllBrands(o.p).includes(b)) : quoteAllBrands(o.p), base: o.o && typeof o.o === 'object' ? o.o : {},
+        roof: o.r || '', brands: Array.isArray(o.b) && o.b.length ? o.b.filter(b => quoteAllBrands(o.p).includes(b)) : quoteDefaultBrands(o.p), base: o.o && typeof o.o === 'object' ? o.o : {},
         adds: (Array.isArray(o.a) ? o.a : []).map(a => ({ k: a.k, r: a.r || '', a: String(Math.abs(Number(a.a) || 0) || ''), m: a.m ? String(a.m) : '' })).filter(a => QUOTE && QUOTE.REASON[a.k]),
         show: !!o.s, lang: o.l === 'ru' ? 'ru' : 'he' });
     } catch (_) { /* an old or broken code: start from the job's customer */ }
@@ -1987,7 +1989,7 @@ function quoteState(j) {
   }
   const K = wizKind(j.title), P = { 'דוד שמש': 'solar', 'דוד חשמל': 'electric', 'מחליף חום': 'boiler', 'מערכת מלאה': 'system' }[K.kind];
   if (P) { q.product = P; q.volume = K.size || ''; if (P === 'system' && /תקן/.test(j.title || '')) q.sysType = 'standard'; }
-  else if (/פלאנג|פלאנץ/.test(j.title || '')) Object.assign(q, { product: 'flange', brands: quoteAllBrands('flange') });
+  else if (/פלאנג|פלאנץ/.test(j.title || '')) Object.assign(q, { product: 'flange', brands: /אמקור/.test(j.title || '') && qFlangeKinds().amcor ? ['amcor'] : quoteDefaultBrands('flange') });
   return q;
 }
 // the state as the engine reads it: a discount is a minus, the stand on a tile roof is the tile-roof stand, the pipe
@@ -2094,14 +2096,20 @@ ${j ? `<p class="muted q-for"><span>לעבודה</span> <b class="num">#${esc(j.
       body += `<p class="wiz-sub">${kolat ? 'איזה גודל?' : 'כמה ליטר?'}</p><div class="wiz-grid${kolat ? '' : ' g3'}">${QE.sizes(q.product, q.kolatType).map(v => opt('q-size', `data-v="${v}"`, String(q.volume) === v, size(v))).join('')}</div>`;
     }
   } else if (step === 'where' && q.product === 'flange') {
-    // the flange: where the boiler is (Iliya chooses the tile roof, ₪100 more), and the two kinds with their prices
+    // the flange: where the boiler is (Iliya chooses the tile roof, ₪100 more), the kinds with their prices, and apart
+    // the old Amcor's (its flange fits only Amcor, so it is offered alone)
     const F = QUOTE.FLANGE, c = QE.compute(Object.assign(quoteQ(q), { brands: Object.keys(F.kinds) }), 'he');
     const roof = r => /^tile/.test(r) ? `<span>${Q_ROOF[r]}</span><small class="num" dir="ltr">+₪${fmtNum(F.tile)}</small>` : Q_ROOF[r];
+    const kind = b => opt('q-brand', `data-k="${b.base}"`, q.brands.includes(b.base), `<b>${esc(b.label)}</b><small class="num">₪${fmtNum(b.site)}</small>`);
+    const alone = c.all.filter(b => F.kinds[b.base].alone);
     body = `<p class="wiz-q">איפה הדוד?</p>
 <div class="wiz-grid">${QE.roofs(q.product).concat('none').map(r => opt('q-roof', `data-k="${r}"`, q.roof === r, roof(r))).join('')}</div>
 <p class="wiz-sub">איזה פלאנץ׳ בהצעה?</p>
-<div class="wiz-grid">${c.all.map(b => opt('q-brand', `data-k="${b.base}"`, q.brands.includes(b.base), `<b>${esc(b.label)}</b><small class="num">₪${fmtNum(b.site)}</small>`)).join('')}</div>
+<div class="wiz-grid">${c.all.filter(b => !F.kinds[b.base].alone).map(kind).join('')}</div>
 <p class="wiz-hint">אפשר להשאיר אפשרות אחת, כשהלקוח כבר יודע מה הוא רוצה</p>`;
+    if (alone.length) body += `<p class="wiz-sub">דוד אמקור ישן?</p>
+<div class="wiz-grid">${alone.map(kind).join('')}</div>
+<p class="wiz-hint">הפלאנץ׳ שלו מתאים רק לאמקור, ולכן הוא לבד בהצעה</p>`;
   } else if (step === 'where') {
     body = `<p class="wiz-q">איפה מתקינים?</p>
 <div class="wiz-grid">${QE.roofs(q.product).concat('none').map(r => opt('q-roof', `data-k="${r}"`, q.roof === r, Q_ROOF[r])).join('')}</div>`;
@@ -2659,7 +2667,7 @@ const ACT = {
   'q-prod': el => {
     const spec = S.stack[S.stack.length - 1], q = spec.q, k = el.dataset.k;
     if (q.product !== k) {
-      Object.assign(q, { product: k, base: {}, brands: quoteAllBrands(k) });
+      Object.assign(q, { product: k, base: {}, brands: quoteDefaultBrands(k) });
       if (k === 'flange') q.adds = q.adds.filter(a => QUOTE.FLANGE.reasons.includes(a.k));
       if (k === 'super') q.volume = '150';
       else if (!QE.sizes(k, q.kolatType).includes(String(q.volume))) q.volume = '';
@@ -2679,7 +2687,9 @@ const ACT = {
   'q-roof': el => { const spec = S.stack[S.stack.length - 1]; spec.q.roof = el.dataset.k; spec.err = ''; renderSheet(false); },
   'q-brand': el => {
     const spec = S.stack[S.stack.length - 1], q = spec.q, k = el.dataset.k;
-    q.brands = q.brands.includes(k) ? q.brands.filter(b => b !== k) : q.brands.concat(k);
+    // the flange that fits only its own boiler (an old Amcor's) is offered alone: choosing it drops the others, theirs drops it
+    const alone = b => q.product === 'flange' && !!(qFlangeKinds()[b] || {}).alone;
+    q.brands = q.brands.includes(k) ? q.brands.filter(b => b !== k) : alone(k) ? [k] : q.brands.filter(b => !alone(b)).concat(k);
     spec.err = '';
     renderSheet(false);
   },

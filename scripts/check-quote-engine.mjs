@@ -155,12 +155,18 @@ for (const p of Object.keys(L.PRODUCT_LABELS)) {
 }
 for (const r of Q.REASONS) if (!r.he || (r.k !== 'other' && !r.ru)) fail(`reason ${r.k}: no Hebrew or Russian`);
 
-// ---- the flange (Moshe 13.12.2026): its own prices in quote.js (regular ₪650, Chromagen's ₪750, ₪100 more on a tile
-// roof), drawn by the site's sheet with its own title, sub-title, chips and warranty label
+// ---- the flange (Moshe 13.12.2026): its own prices in quote.js (regular ₪650, Chromagen's ₪750, an old Amcor's ₪750,
+// offered alone; ₪100 more on a tile roof), drawn by the site's sheet with its own title, sub-title, chips and warranty
 let flanges = 0;
 {
   const F = Q.FLANGE, kinds = Object.keys(F.kinds);
-  if (kinds.join() !== 'regular,chromagen' || F.kinds.regular.price !== 650 || F.kinds.chromagen.price !== 750 || F.tile !== 100) fail('flange: the prices are not 650 / 750, +100 on a tile roof');
+  if (kinds.join() !== 'regular,chromagen,amcor' || F.kinds.regular.price !== 650 || F.kinds.chromagen.price !== 750 || F.kinds.amcor.price !== 750 || F.tile !== 100) fail('flange: the prices are not 650 / 750 / Amcor 750, +100 on a tile roof');
+  if (!F.kinds.amcor.alone || F.kinds.regular.alone || F.kinds.chromagen.alone) fail('flange: only the old Amcor\'s is offered alone');
+  for (const lang of ['he', 'ru']) {
+    const c = E.compute({ product: 'flange', volume: '', roof: 'flat', brands: ['regular', 'chromagen', 'amcor'], adds: [] }, lang);
+    if (!c || c.brands.map(b => b.base).join() !== 'amcor') fail(`flange (${lang}): Amcor's is not offered alone`);
+  }
+  for (const w of ['תרמוסטט איטלקי חדש', 'מאיץ חום']) if (!F.includes.some(x => x.he === w)) fail(`flange: "${w}" is not in what it includes`);
   if (E.sizes('flange').length || !E.spec({ product: 'flange' }) || E.roofs('flange').join() !== 'indoor,flat,tile-in,tile-out') fail('flange: no size, every roof and indoors');
   // the words of the site's sheet that the flange replaces: they must still be there, or the replacement does nothing
   const site = { he: ['כולל התקנה', 'כולל פינוי', 'אחריות יצרן'], ru: ['Установка включена', 'Вывоз старого включён', 'Гарантия производителя'] };
@@ -168,7 +174,7 @@ let flanges = 0;
   const text = h => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
   for (const lang of ['he', 'ru']) {
     for (const roof of [null].concat(E.roofs('flange'))) {
-      for (const brands of [kinds, ['regular'], ['chromagen']]) {
+      for (const brands of [['regular', 'chromagen'], ['regular'], ['chromagen'], ['amcor']]) {
         const q = { product: 'flange', volume: '', roof, brands, adds: [{ k: 'hard', a: 200 }], show: false, name: '' };
         const c = E.compute(q, lang), where = `flange ${brands} roof=${roof} ${lang}`;
         if (!c || c.brands.map(b => b.base).join() !== brands.join()) { fail(`${where}: the kinds chosen`); continue; }

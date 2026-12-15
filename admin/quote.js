@@ -197,14 +197,15 @@ const FLANGE = {
     { he: 'בדיקת נזילות', ru: 'Проверка на протечки' },
     { he: 'בדיקת חשמל', ru: 'Проверка электрики' },
   ],
-  // what Chromagen's adds, from what the site says of Chromagen (chromagen.html, "למה כרומגן?"); on the sheet when it is offered
+  // what Chromagen's flange has (Moshe 15.12.2026: less limescale builds up on it, a magnesium anode that protects the
+  // boiler from rust inside, a good heating element, a material that does not rust); on the sheet when it is offered
   plus: {
     title: { he: 'היתרונות של פלאנץ׳ כרומגן', ru: 'Преимущества фланца Chromagen' },
     items: [
-      { he: 'פלאנץ׳ מקורי של כרומגן', ru: 'Оригинальный фланец Chromagen' },
-      { he: 'חומרים איכותיים', ru: 'Качественные материалы' },
-      { he: 'אורך חיים ארוך', ru: 'Долгий срок службы' },
-      { he: 'מותג מוביל בישראל', ru: 'Ведущий бренд в Израиле' },
+      { he: 'מבנה שמצמצם הצטברות אבנית', ru: 'Конструкция, уменьшающая отложение накипи' },
+      { he: 'אנודת מגנזיום שמגינה על הדוד מחלודה', ru: 'Магниевый анод защищает бойлер от ржавчины' },
+      { he: 'גוף חימום איכותי', ru: 'Качественный ТЭН' },
+      { he: 'עשוי מחומר עמיד לחלודה', ru: 'Материал, устойчивый к ржавчине' },
     ],
   },
   // the words of the site's sheet that differ for this job: the mast's chips (as in the repair quotes) and the warranty

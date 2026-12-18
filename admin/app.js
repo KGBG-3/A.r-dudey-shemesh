@@ -685,8 +685,9 @@ const GREET_WORDS = 'היי|הי|שלום(?:\\s+רב)?|אהלן|בוקר\\s+טו
 const NOT_THIS = /^(?:בקשר|לגבי|בעניין|בנוגע|בנושא|ממש|רק|עוד|כבר|דחוף|בסדר|נכון|טוב|מה|מי|איפה|מתי|למה|כמו|הדוד|המספר|הטלפון|הכתובת|הבית)(?=$|\s)/;
 const DAYS_HE = { 'ראשון': 0, 'שני': 1, 'שלישי': 2, 'רביעי': 3, 'חמישי': 4, 'שישי': 5, 'א': 0, 'ב': 1, 'ג': 2, 'ד': 3, 'ה': 4, 'ו': 5 };
 // a date in digits (15/11, 15.11.26) and a time (10:30, בשעה 10, בין 8 ל-12, 08:00-12:00). A day in words (מחר, ביום רביעי)
-// counts only next to a time, so "תתקשר מחר" does not become the date
-function whenIn(s) {
+// counts only next to a time, so "תתקשר מחר" does not become the date; in the date window (any) a message is pasted
+// to set the day, so a day in words counts by itself there ("אפשר ביום ראשון"), still not in a call back
+function whenIn(s, any) {
   const out = {}, hour = (h, m) => { h = +h; if (h >= 1 && h < 6) h += 12; return h >= 6 && h <= 22 && (+m || 0) < 60 ? toHHMM(h * 60 + (+m || 0)) : ''; };
   const rng = /(?:בין|משעה|מ-?)\s*(\d{1,2})(?::(\d{2}))?\s*(?:ל-?|עד(?:\s*שעה)?|[-–])\s*(\d{1,2})(?::(\d{2}))?(?![\d/.])/.exec(s)
     || /(?<![\d/.:])(\d{1,2}):(\d{2})\s*[-–]\s*(\d{1,2}):(\d{2})(?![\d:])/.exec(s);
@@ -707,7 +708,7 @@ function whenIn(s) {
   } else {
     const rel = /(?:^|\s)[לב]?(מחרתיים|מחר|היום)(?=$|[\s,.])/.exec(s);
     const day = /(?:^|\s)[בל]?יום\s+(ראשון|שני|שלישי|רביעי|חמישי|שישי|[א-ו](?=['׳]))/.exec(s);
-    const set = out.from || SCHEDULED.test(s) || (PART_OF_DAY.test(s) && (day || !dropWhen(s)));
+    const set = out.from || any || SCHEDULED.test(s) || (PART_OF_DAY.test(s) && (day || !dropWhen(s)));
     if (!set || (!out.from && CALL_BACK.test(s))) return out;
     if (rel) out.date = addDays(todayKey(), { 'היום': 0, 'מחר': 1, 'מחרתיים': 2 }[rel[1]]);
     else if (day) out.date = addDays(todayKey(), ((DAYS_HE[day[1]] - wdOf(todayKey()) + 7) % 7) || 7);
@@ -732,7 +733,7 @@ const PRICE_RE = /(?:מחיר|סה"כ|סה״כ|סך\s+הכל|עלות|לשלם)\
 // what is left of a piece once its phone is taken out, when it only said whose phone it is ("הטלפון שלי", "נייד:")
 const PHONE_LABEL = /^ו?(?:ה?טלפון|ה?נייד|ה?פלאפון|ה?סלולרי|ה?מספר|מס['׳]|טל['׳]|פלא['׳])(?:\s+ה?חדש)?(?:\s+(?:שלי|שלו|שלה|שלנו|הוא|היא|זה|של\s+\S+(?:\s+\S+)?)){0,2}$/;
 const GREETING = /^(?:היי|הי|שלום|שלום רב|היי שלום|אהלן|בוקר טוב|ערב טוב|צהריים טובים|תודה|תודה רבה|תודה מראש|בברכה)$/;
-function parseFree(raw) {
+function parseFree(raw, opts = {}) {
   const t = plainText(raw).replace(/[*_~]/g, '');
   const out = {}, notes = [], details = [], phones = [], odd = [];
   // each line in pieces at commas and full stops (not inside a number: 4,500), so "שמי רחל, גרה ב..., הטלפון 05..." works too
@@ -817,11 +818,11 @@ function parseFree(raw) {
       if (/(?:^|\s)(?:שעה|שעתיים|רבע\s+שעה|\d+\s*דק)/.test(s) && !/חצי\s*שעה/.test(s)) note(s, ln.li);
       return;
     }
-    if (/^(?:קומה|דירה|כניסה|בניין)\s/.test(s)) { details.push(s); return; }
+    if (/^(?:קומה|דירה|כניסה|בניין)\s/.test(s)) { details.push({ s, li: ln.li }); return; }
     // "משפחת לוי": the customer's name when the message gave none, otherwise a note (the name on the door)
     if (/^משפחת\s+[א-ת]/.test(s)) { if (!out.name && looksLikeName(s.replace(/^משפחת\s+/, ''))) out.name = s; else note(s, ln.li); return; }
     if (!out.address && (looksLikeStreet(s) || (/\d/.test(s) && looksLikeStreet(splitAddress(s).address))) && put('address', s)) return;
-    const w = whenIn(s);
+    const w = whenIn(s, opts.when);
     if (w.date || w.from) {
       if (w.date && !out.date) out.date = w.date;
       if (w.from && !out.from) { out.from = w.from; if (w.to) out.to = w.to; }
@@ -861,7 +862,10 @@ function parseFree(raw) {
   if (phones.length) out.phone = showPhone(phones[0]);
   else if (oddPhone) out.phone = out.badPhone = oddPhone;
   [...new Set(phones.map(normPhone))].filter(p => p !== first && !noted.has(p)).forEach(p => note(`טלפון נוסף: ${showPhone(p)}`, -1));
-  if (details.length) out.address = [out.address, ...details].filter(Boolean).join(', ');
+  // a floor, an apartment or an entrance goes with the message's street; without one it is a note: "קומה 3 בלי מעלית"
+  // is no address, and pasted into a job (18.12.2026) it replaced the job's street
+  if (out.address) out.address = [out.address, ...details.map(d => d.s)].join(', ');
+  else details.forEach(d => note(d.s, d.li));
   if (!out.title) { const g = guessTitle(t); if (g) out.title = g; }
   // pieces of one line that all went to the notes are put back together
   const joined = [];
@@ -885,9 +889,10 @@ function parseFree(raw) {
 // never replaces a whole one, a town without a street does not move a job that has its street to another town,
 // and a job stays a request from the site, or not one. The note says what was filled and what was changed, and
 // { fields } names the fields that changed, for the form to mark.
+// opts.sched: the date window (18.12.2026), which keeps the job's source and does not ask for the job's title.
 const EDIT_KEYS = ['source', 'source_name', 'title', 'name', 'phone', 'city', 'address', 'date', 'from', 'to', 'price', 'sale_no', 'case_no', 'ext_link', 'call_before', 'notes'];
-function applyMessage(raw, v, id) {
-  const c = parseChromagen(raw), s = c ? null : parseSiteMsg(raw), fr = c || s ? null : parseFree(raw);
+function applyMessage(raw, v, id, opts = {}) {
+  const c = parseChromagen(raw), s = c ? null : parseSiteMsg(raw), fr = c || s ? null : parseFree(raw, { when: opts.sched });
   const p = c || s || fr;
   if (!p) return null;
   const was = id ? { ...v } : null;
@@ -902,7 +907,7 @@ function applyMessage(raw, v, id) {
   // any message adds to the job's notes. Notes that already hold the message's stay as they are.
   if ((fr || id) && p.notes && v.notes) p.notes = v.notes.includes(p.notes) ? v.notes : `${v.notes}\n${p.notes}`;
   if (id) {
-    if (v.source === 'site' || p.source === 'site') { delete p.source; delete p.source_name; }
+    if (v.source === 'site' || p.source === 'site' || opts.sched) { delete p.source; delete p.source_name; }
     const town = x => townKey(townOf(x) || x);
     if (p.city && !String(p.address || '').trim() && String(v.address || '').trim() && town(p.city) !== town(v.city)) { onlyTown = p.city; delete p.city; }
     if (fr && fr.badPhone && normPhone(v.phone) && !phoneProblem(v.phone)) { delete p.phone; ownPhone = true; }
@@ -926,7 +931,8 @@ function applyMessage(raw, v, id) {
     const keep = old && !phoneProblem(was.phone) && old !== normPhone(v.phone) && !String(v.notes || '').replace(/\D/g, '').includes(old);
     if (keep) v.notes = [String(v.notes || '').trim(), `טלפון קודם: ${showPhone(old)}`].filter(Boolean).join('\n');
     fields = diff(); // every field that changed: the form marks it
-    const ch = k => said.includes(k), empty = ks => ks.every(k => !val(was, k));
+    // a part is "filled" when what changed in it was empty (a date for a job whose window shows hours already)
+    const ch = k => said.includes(k), empty = ks => ks.filter(ch).every(k => !val(was, k));
     const when = ch('date') && (ch('from') || ch('to')) ? 'תאריך ושעה' : ch('date') ? 'תאריך' : ch('from') || ch('to') ? 'שעה' : '';
     const groups = [['מקור', ['source', 'source_name']], ['עבודה', ['title']], ['שם', ['name']], ['טלפון', ['phone']], ['כתובת', ['city', 'address']],
       [when, ['date', 'from', 'to']], ['מחיר', ['price']], ['מספר מכירה', ['sale_no']], ['מספר פניה', ['case_no']], ['קישור', ['ext_link']],
@@ -937,7 +943,7 @@ function applyMessage(raw, v, id) {
       + (keep ? ' הטלפון הקודם נשמר בהערות.' : '')
       + (onlyTown ? ` הכתובת לא שונתה: בהודעה יש רק יישוב (${onlyTown}).` : '');
   }
-  const left = [!v.title && 'מה העבודה', !v.date && 'תאריך', p.date && !v.from && 'שעה'].filter(Boolean);
+  const left = [!v.title && !opts.sched && 'מה העבודה', !v.date && 'תאריך', p.date && !v.from && 'שעה'].filter(Boolean);
   // in an edit the job may have an hour already, and the message's part of the day may not fit it
   const part = fr && fr.part && (!v.from || id) ? ` בהודעה כתוב ${fr.part}.` : '';
   const bad = !(fr && fr.badPhone) ? '' : ownPhone ? ` שימו לב: מספר הטלפון בהודעה לא מלא (${fr.badPhone}), אז הטלפון שבעבודה נשאר.`
@@ -2285,6 +2291,48 @@ function quoteOpen(spec0) {
 }
 
 // ---------- schedule a request ----------
+// A message can be pasted here too (18.12.2026, Moshe: the customer writes the day and the address after the quote).
+// The day, the hours, the town and the street go into the window. Whatever else about the job the message changes
+// (a name, a phone, notes…) shows under them as the job's own fields, marked like the window's, and is saved with
+// the date (`extra`), the way the job's form saves it. The job's source stays as it is.
+const SCHED_EXTRA = ['title', 'name', 'phone', 'price', 'sale_no', 'case_no', 'call_before', 'notes', 'ext_link'];
+const SCHED_FIELD = {
+  title: (v, m) => `<div class="field${m}"><label for="s-title">מה העבודה</label><input class="input" id="s-title"${AUTO()} name="title" value="${esc(v.title)}" maxlength="120"></div>`,
+  name: (v, m) => `<div class="field${m}"><label for="s-name">שם הלקוח</label><input class="input" id="s-name"${AUTO()} name="name" value="${esc(v.name)}" maxlength="60" autocomplete="off"></div>`,
+  phone: (v, m) => `<div class="field${m}"><label for="s-phone">טלפון</label><input class="input" id="s-phone" name="phone" type="tel" inputmode="tel" value="${esc(v.phone)}" maxlength="20" autocomplete="off">
+<div class="err field-msg" role="status">${esc(phoneProblem(v.phone))}</div></div>`,
+  price: (v, m) => `<div class="field${m}"><label for="s-price">מחיר (₪)</label><input class="input num" id="s-price" name="price" type="number" inputmode="decimal" min="0" step="1" value="${esc(v.price)}"></div>`,
+  sale_no: (v, m) => `<div class="field${m}"><label for="s-sale_no">מספר מכירה</label><input class="input num" id="s-sale_no" name="sale_no" value="${esc(v.sale_no)}" maxlength="20" inputmode="numeric"></div>`,
+  case_no: (v, m) => `<div class="field${m}"><label for="s-case_no">מספר פניה (אחריות)</label><input class="input num" id="s-case_no" name="case_no" value="${esc(v.case_no)}" maxlength="20" inputmode="numeric"></div>`,
+  call_before: v => `<label class="switch"><input type="checkbox" name="call_before"${v.call_before ? ' checked' : ''}> להתקשר ללקוח חצי שעה לפני ההגעה</label>`,
+  notes: (v, m) => `<div class="field${m}"><label for="s-notes">הערות ודגשים</label><textarea class="input" id="s-notes"${AUTO()} name="notes" rows="4" maxlength="2000">${esc(v.notes)}</textarea></div>`,
+  ext_link: (v, m) => `<div class="field${m}"><label for="s-ext_link">קישור לעדכון אחרי ביקור (כרומגן)</label><input class="input" id="s-ext_link" name="ext_link" type="url" value="${esc(v.ext_link)}" maxlength="400" dir="ltr"></div>`,
+};
+// what is typed in the window, into its values (the call-before switch is there only when a message changed it)
+function readSched(spec) {
+  const form = $('form[data-form="schedule"]', inner);
+  if (!form) return spec.values;
+  const v = Object.fromEntries(new FormData(form).entries());
+  const cb = form.querySelector('[name=call_before]');
+  if (cb) v.call_before = cb.checked;
+  return Object.assign(spec.values, v);
+}
+function schedMessage(spec, raw) {
+  const j = S.jobs.get(spec.id);
+  if (!j) return;
+  readSched(spec);
+  const vals = Object.assign(jobValues(j), spec.values);
+  const r = applyMessage(raw, vals, j.id, { sched: true });
+  if (!r) {
+    Object.assign(spec, { found: 'לא מצאתי בהודעה יום, שעה או כתובת. אפשר למלא את הפרטים ידנית.', manual: true, raw });
+    renderSheet(false);
+    return;
+  }
+  const extra = SCHED_EXTRA.filter(k => (spec.extra || []).includes(k) || r.fields.includes(k));
+  for (const k of ['date', 'from', 'to', 'city', 'address', ...extra]) spec.values[k] = vals[k];
+  Object.assign(spec, { found: r.found, manual: false, raw: '', extra, pasted: [...new Set([...(spec.pasted || []), ...r.fields])] });
+  renderSheet(false);
+}
 SHEETS.schedule = spec => {
   const j = S.jobs.get(spec.id);
   if (!j) return head('העבודה לא נמצאה');
@@ -2294,21 +2342,30 @@ SHEETS.schedule = spec => {
     to: j.ends_at ? jobEnd(j) : (j.pref_window === 'noon' ? '14:00' : '10:00'),
     address: j.address || '', city: j.city || '',
   });
+  const mk = k => (spec.pasted || []).includes(k) ? ' pasted' : '';
+  const extra = spec.extra || [];
   const chips = (j.pref_days || []).map(k => {
     const L = dayLoad(k, j.city);
     return `<button type="button" class="chip" data-act="pick-date" data-k="${k}" aria-pressed="${v.date === k}">${esc(dayShort(k))}${L.near ? ' · באזור' : L.n ? ` · ${L.n}` : ''}</button>`;
   }).join('');
   return `${head(j.starts_at ? 'שינוי מועד' : 'קביעת מועד', `#${esc(j.ref)} · ${esc(j.title || '')}${j.city ? ` · <span translate="no">${esc(j.city)}</span>` : ''}`)}
+<div class="form-paste">
+<button type="button" class="btn ghost sm" data-act="form-paste">${ic('paste', 'sm')}${spec.found ? 'הדבקת הודעה נוספת' : 'הדבקת הודעה'}</button>
+${spec.manual ? `<div class="paste"><textarea class="input" id="f-paste"${AUTO()} rows="3" placeholder="הדביקו כאן את ההודעה של הלקוח: היום, השעה והכתובת יתמלאו לבד">${esc(spec.raw || '')}</textarea>
+<button type="button" class="btn navy sm block" style="margin-top:8px" data-act="parse">מילוי הפרטים מההודעה</button></div>` : ''}
+${spec.found ? `<div class="found" role="status">${esc(spec.found)}</div>` : ''}</div>
 <form data-form="schedule" novalidate>
 ${chips ? `<div class="field"><span class="lbl">הימים שהלקוח סימן${j.pref_window ? ' · ' + esc(windowText(j)) : ''}</span><div class="chips">${chips}</div></div>` : ''}
-<div class="field"><label for="s-date">תאריך</label><input class="input" id="s-date" name="date" type="date" value="${esc(v.date)}" required></div>
-<div id="s-dayload">${dayLoadHTML(v.date, j.id, j.city)}</div>
-<div class="grid2"><div class="field"><label for="s-from">משעה</label>${timeSel('id="s-from" name="from" required', v.from)}</div>
-<div class="field"><label for="s-to">עד שעה</label>${timeSel('id="s-to" name="to" required', v.to)}</div></div>
+<div class="field${mk('date')}"><label for="s-date">תאריך</label><input class="input" id="s-date" name="date" type="date" value="${esc(v.date)}" required></div>
+<div id="s-dayload">${dayLoadHTML(v.date, j.id, v.city || j.city)}</div>
+<div class="grid2"><div class="field${mk('from')}"><label for="s-from">משעה</label>${timeSel('id="s-from" name="from" required', v.from)}</div>
+<div class="field${mk('to')}"><label for="s-to">עד שעה</label>${timeSel('id="s-to" name="to" required', v.to)}</div></div>
 ${timeChips('s')}
-<div class="grid2" style="margin-top:12px"><div class="field"><label for="s-city">יישוב</label><input class="input" id="s-city"${AUTO()} name="city" list="cities2" value="${esc(v.city)}" maxlength="40"></div>
-<div class="field"><label for="s-address">רחוב ומספר</label><input class="input" id="s-address"${AUTO()} name="address" value="${esc(v.address)}" maxlength="120"></div></div>
+<div class="grid2" style="margin-top:12px"><div class="field${mk('city')}"><label for="s-city">יישוב</label><input class="input" id="s-city"${AUTO()} name="city" list="cities2" value="${esc(v.city)}" maxlength="40"></div>
+<div class="field${mk('address')}"><label for="s-address">רחוב ומספר</label><input class="input" id="s-address"${AUTO()} name="address" value="${esc(v.address)}" maxlength="120"></div></div>
 <datalist id="cities2">${allCities().map(c => `<option value="${esc(c)}">`).join('')}</datalist>
+${extra.length ? `<p class="small muted" style="margin:14px 0 6px">עוד פרטים מההודעה. הם יישמרו בעבודה יחד עם המועד.</p>
+${extra.map(k => SCHED_FIELD[k](v, mk(k))).join('\n')}` : ''}
 <div class="err" id="s-err" role="alert"></div>
 <button class="btn primary block" type="submit">שמירה${j.phone ? ' ושליחת אישור בוואטסאפ' : ''}</button>
 </form>`;
@@ -2536,22 +2593,23 @@ const ACT = {
     $$('[data-act="pick-date"]', inner).forEach(c => c.setAttribute('aria-pressed', String(c === el)));
     if (spec.values) spec.values.date = el.dataset.k;
   },
-  'parse': () => { const spec = S.stack[S.stack.length - 1]; formMessage(spec, ($('#f-paste', inner) || {}).value || ''); },
-  // the copied message straight from the phone's clipboard into the open form; when the phone does not allow it,
-  // the box to paste into
+  'parse': () => { const spec = S.stack[S.stack.length - 1]; (spec.type === 'schedule' ? schedMessage : formMessage)(spec, ($('#f-paste', inner) || {}).value || ''); },
+  // the copied message straight from the phone's clipboard into the open form (or the date window); when the phone
+  // does not allow it, the box to paste into
   'form-paste': async () => {
     const spec = S.stack[S.stack.length - 1];
     let text = '';
     try { text = await navigator.clipboard.readText(); } catch (_) { text = ''; }
     if (S.stack[S.stack.length - 1] !== spec) return;
+    const sched = spec.type === 'schedule';
     if (!String(text || '').trim()) {
-      readForm(spec);
+      (sched ? readSched : readForm)(spec);
       Object.assign(spec, { manual: true, found: '' });
       renderSheet(false);
       const f = $('#f-paste', inner); if (f) f.focus();
       return;
     }
-    formMessage(spec, text);
+    (sched ? schedMessage : formMessage)(spec, text);
   },
   // "fill it in by hand" on the full screen: the one form, in the same sheet
   'form-open': () => { const spec = S.stack[S.stack.length - 1]; Object.assign(spec, { type: 'form', manual: false, raw: '', err: '' }); renderSheet(true); },
@@ -3026,14 +3084,23 @@ const FORMS = {
   },
   async schedule(form, spec) {
     const j = S.jobs.get(spec.id), err = $('#s-err', inner);
-    const v = Object.fromEntries(new FormData(form).entries());
-    Object.assign(spec.values, v);
+    const v = readSched(spec);
     const a = toMin(v.from), b = toMin(v.to);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(v.date || '')) { err.textContent = 'צריך לבחור תאריך'; return; }
     if (a == null || b == null || b <= a) { err.textContent = 'צריך שעת התחלה ושעת סיום אחריה'; return; }
     if (badAddress(v)) { err.textContent = badAddress(v); return; }
     const row = { starts_at: new Date(zoned(v.date, a)).toISOString(), ends_at: new Date(zoned(v.date, b)).toISOString(),
                   city: String(v.city || '').trim(), address: String(v.address || '').trim() };
+    // what a pasted message changed besides the date and the address, saved as the job's form saves it
+    if ((spec.extra || []).length) {
+      const r = jobRow(Object.assign(jobValues(j), v), j.id);
+      if (r.error) { err.textContent = r.error; return; }
+      const full = r.row;
+      for (const k of spec.extra) {
+        if (k === 'case_no' && !S.caseCol) row.notes = full.notes; // no column of its own: in the notes
+        else row[k] = full[k];
+      }
+    }
     if (j.status === 'new' || j.status === 'cancelled') row.status = 'scheduled';
     const btn = $('button[type=submit]', form);
     btn.disabled = true;

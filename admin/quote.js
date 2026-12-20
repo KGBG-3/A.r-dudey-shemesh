@@ -279,7 +279,7 @@ function engine(L, loadedAt) {
   E.roofs = product => ['electric', 'boiler', 'flange'].includes(product) ? ['indoor', 'flat', 'tile-in', 'tile-out'] : ['flat', 'tile-in', 'tile-out'];
   E.FLANGE = FLANGE;
 
-  // the site's prices for the additions the customer sees: the stand (₪379, ₪479 on a tile roof) and the pipe a metre
+  // the site's prices for the additions the customer sees: the stand (₪349, ₪449 on a tile roof) and the pipe a metre
   const priceIn = x => { const f = /₪([\d,]+)/.exec(x || ''); return f ? whole(f[1].replace(/,/g, '')) : null; };
   E.standPrice = tile => priceIn(tile ? (L.STAND_BY_ROOF.system || {}).tile : (L.EXTRAS.system || []).find(x => x.indexOf('מעמד') === 0));
   E.pipePrice = priceIn((L.EXTRAS.system || []).find(x => x.indexOf('צנרת') !== -1 && x.indexOf('למטר') !== -1));
@@ -306,7 +306,7 @@ function engine(L, loadedAt) {
       return Object.assign({}, b, { featured: false, site: b.price, own, price: (own != null ? own : b.price) + addSum });
     });
     const brands = all.filter(b => want.includes(b.base));
-    // the stand on this roof, as the site prices it (₪379, or ₪479 on a tile roof); none where it is in the price
+    // the stand on this roof, as the site prices it (₪349, or ₪449 on a tile roof); none where it is in the price
     const money = (re, list) => { const f = (list || []).map(x => re.exec(x)).find(Boolean); return f ? whole(f[1].replace(/,/g, '')) : null; };
     const stand = money(/^מעמד.*?₪([\d,]+)/, m.extras);
     const pipe = money(/צנרת.*?₪([\d,]+) למטר/, m.extras);

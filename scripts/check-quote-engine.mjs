@@ -93,10 +93,10 @@ for (const p of Object.keys(L.PRODUCT_LABELS)) {
   if (got.yardan !== 2500 + 1500) fail(`own price + additions: yardan ${got.yardan}, want 4000`);
   if (c.adds.length !== 4) fail(`additions kept: ${c.adds.length} (an empty amount and an unknown reason go, an amount without a reason stays)`);
   if (Q.addLabel({ k: 'other', r: '' }, 'he') !== 'תוספת לעבודה' || Q.addLabel({ k: 'stand', tile: true }, 'ru') !== 'Подставка для черепичной крыши') fail('addition labels');
-  // the stand's prices (Moshe 12.12.2026: ₪379, ₪479 on a tile roof, with VAT), as the site's EXTRAS say them
-  if (c.stand !== 479) fail(`the tile-roof stand: ${c.stand}, want 479`);
+  // the stand's prices (Moshe 20.12.2026: ₪349, ₪449 on a tile roof, with VAT; ₪379 / ₪479 from 12.12.2026), as the site's EXTRAS say them
+  if (c.stand !== 449) fail(`the tile-roof stand: ${c.stand}, want 449`);
   const sys = E.compute({ product: 'system', volume: '150', sysType: 'regular', kolatType: 'copper', roof: 'flat', adds: [] }, 'he');
-  if (sys.stand !== 379 || sys.pipe !== 70) fail(`system extras: stand ${sys.stand}, pipe ${sys.pipe}`);
+  if (sys.stand !== 349 || sys.pipe !== 70) fail(`system extras: stand ${sys.stand}, pipe ${sys.pipe}`);
   const sup = E.compute({ product: 'super', volume: '150', roof: 'tile-out', brands: BRANDS, adds: [] }, 'he');
   if (sup.brands.length !== 1 || sup.brands[0].base !== 'chromagen' || sup.brands[0].price !== L.SUPER_PRICE + tileAdd('super')) fail('Super: Chromagen only, with its tile roof');
   if (E.compute({ product: 'solar', volume: '999' }, 'he') !== null) fail('a size the site does not sell must give no quote');
